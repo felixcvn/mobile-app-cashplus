@@ -1,0 +1,230 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rapicash/auth.dart';
+import 'package:rapicash/main.dart';
+import 'package:rapicash/models.dart';
+import 'package:rapicash/native.dart';
+import 'package:rapicash/sync.dart';
+import 'package:rapicash/ui/auth.dart';
+import 'package:rapicash/ui/dashboard.dart';
+import 'package:rapicash/ui/onboarding.dart';
+import 'package:rapicash/ui/review.dart';
+
+import 'fakes.dart';
+
+Transaction _tx({
+  required int amount,
+  required TxStatus status,
+  String category = 'Bisnis',
+  TxType type = TxType.expense,
+}) =>
+    Transaction(
+      id: '$amount-$status-$category',
+      amount: amount,
+      type: type,
+      category: category,
+      occurredAt: DateTime.now(),
+      source: TxSource.mybcaNotification,
+      status: status,
+      confidence: 0.95,
+      createdAt: DateTime.now(),
+    );
+
+AppRepository _repo(List<Transaction> txs) {
+  final repo = AppRepository()
+    ..loading = false
+    ..onboarded = true
+    ..enabled = true
+    ..transactions = txs;
+  return repo;
+}
+
+void main() {
+  testWidgets('dashboard shows confirmed total and pending banner', (tester) async {
+    final repo = _repo([
+      _tx(amount: 20000, status: TxStatus.confirmed),
+      _tx(amount: 5000, status: TxStatus.pendingReview, category: 'Belanja'),
+      _tx(amount: 90000, status: TxStatus.confirmed, type: TxType.income, category: 'Transfer'),
+    ]);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: DashboardScreen(repo: repo, onOpenReview: () {})),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Rp20.000'), findsWidgets);
+    expect(find.text('1 transaksi perlu dikonfirmasi'), findsOneWidget);
+    expect(find.text('Belum ada pengeluaran terkunci'), findsNothing);
+  });
+
+  testWidgets('review shows draft amount and actions', (tester) async {
+    final repo = _repo([_tx(amount: 20000, status: TxStatus.pendingReview)]);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: ReviewScreen(repo: repo)),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('−Rp20.000'), findsOneWidget);
+    expect(find.text('Konfirmasi'), findsOneWidget);
+    expect(find.text('Hapus'), findsOneWidget);
+  });
+
+  testWidgets('onboarding asks for notification access', (tester) async {
+    final repo = _repo(const [])..enabled = false;
+    await tester.pumpWidget(MaterialApp(home: OnboardingScreen(repo: repo)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Aktifkan akses notifikasi'), findsOneWidget);
+  });
+
+  testWidgets('LiquidGlassNav slides droplet smoothly between tabs', (tester) async {
+    var selected = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, setState) => Center(
+            child: SizedBox(
+              width: 360,
+              child: LiquidGlassNav(
+                selectedIndex: selected,
+                pendingCount: 2,
+                onTap: (i) => setState(() => selected = i),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ));
+
+    final droplet = find.byWidgetPredicate((w) => w is Positioned && w.width != null);
+    final startLeft = tester.getTopLeft(droplet).dx;
+    await tester.tap(find.text('Riwayat'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final midLeft = tester.getTopLeft(droplet).dx;
+    await tester.pumpAndSettle();
+    final endLeft = tester.getTopLeft(droplet).dx;
+
+    expect(selected, 2);
+    expect(midLeft, greaterThan(startLeft));
+    expect(endLeft, greaterThan(midLeft));
+  });
+
+  testWidgets('HomeShell switches tabs without parent data errors', (tester) async {
+    final repo = _repo(const []);
+    final auth = AuthController(
+      FakeAuthApi(initial: const AuthUser(uid: 'u1', email: 'u1@example.com')),
+    );
+    await auth.initialized;
+    final sync = SyncController(
+      repo: repo,
+      auth: auth,
+      backend: FakeCloudBackend(),
+      local: FakeLocalStore(),
+    );
+    addTearDown(() {
+      sync.dispose();
+      auth.dispose();
+      repo.dispose();
+    });
+    await tester.pumpWidget(
+      MaterialApp(home: HomeShell(repo: repo, auth: auth, sync: sync)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Atur').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pengaturan'), findsOneWidget);
+    expect(find.text('u1@example.com'), findsOneWidget);
+    expect(find.text('Keluar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Beranda').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Total Pengeluaran Bulan Ini'), findsOneWidget);
+  });
+
+  testWidgets('login is required before HomeShell and sign-in starts sync', (tester) async {
+    final repo = _repo(const []);
+    final fake = FakeAuthApi();
+    final auth = AuthController(fake);
+    await auth.initialized;
+    final cloud = FakeCloudBackend();
+    final local = FakeLocalStore()..transactions = [makeTx(id: 'local')];
+    final sync = SyncController(repo: repo, auth: auth, backend: cloud, local: local);
+
+    await tester.pumpWidget(RapiCashApp(repo: repo, auth: auth, sync: sync));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Masuk ke'), findsOneWidget);
+    expect(find.text('Lanjutkan dengan Google'), findsOneWidget);
+    expect(find.text('Beranda'), findsNothing);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'u@example.com');
+    await tester.enterText(fields.at(1), 'password123');
+    await tester.ensureVisible(find.text('Masuk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(local.owner, 'uid-u@example.com');
+    expect(cloud.data['uid-u@example.com']!.containsKey('local'), isTrue);
+  });
+
+  testWidgets('register validates fields then calls auth service', (tester) async {
+    final fake = FakeAuthApi();
+    final auth = AuthController(fake);
+    await auth.initialized;
+    addTearDown(auth.dispose);
+
+    await tester.pumpWidget(MaterialApp(home: AuthScreen(auth: auth)));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Daftar'));
+    await tester.tap(find.text('Daftar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Buat akun'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Daftar'));
+    await tester.tap(find.text('Daftar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nama wajib diisi.'), findsOneWidget);
+    expect(fake.registerCalls, 0);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Budi');
+    await tester.enterText(fields.at(1), 'budi@example.com');
+    await tester.enterText(fields.at(2), 'rahasia123');
+    await tester.enterText(fields.at(3), 'rahasia123');
+    await tester.ensureVisible(find.text('Daftar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Daftar'));
+    await tester.pumpAndSettle();
+
+    expect(fake.registerCalls, 1);
+    expect(fake.lastName, 'Budi');
+    expect(fake.lastEmail, 'budi@example.com');
+    expect(auth.user?.email, 'budi@example.com');
+  });
+
+  testWidgets('Google button signs in through the auth service', (tester) async {
+    final fake = FakeAuthApi();
+    final auth = AuthController(fake);
+    await auth.initialized;
+    addTearDown(auth.dispose);
+
+    await tester.pumpWidget(MaterialApp(home: AuthScreen(auth: auth)));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Lanjutkan dengan Google'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjutkan dengan Google'));
+    await tester.pumpAndSettle();
+
+    expect(fake.googleCalls, 1);
+    expect(auth.user?.isGoogle, isTrue);
+    expect(auth.user?.uid, 'uid-google');
+  });
+}
