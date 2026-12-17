@@ -9,6 +9,7 @@ import 'package:rapicash/ui/auth.dart';
 import 'package:rapicash/ui/dashboard.dart';
 import 'package:rapicash/ui/onboarding.dart';
 import 'package:rapicash/ui/review.dart';
+import 'package:rapicash/ui/splash.dart';
 
 import 'fakes.dart';
 
@@ -207,6 +208,15 @@ void main() {
     expect(fake.lastName, 'Budi');
     expect(fake.lastEmail, 'budi@example.com');
     expect(auth.user?.email, 'budi@example.com');
+  });
+
+  testWidgets('splash shows logo and wordmark then settles', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
+    expect(find.text('Cash+'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Cash+'), findsOneWidget);
   });
 
   testWidgets('Google button signs in through the auth service', (tester) async {

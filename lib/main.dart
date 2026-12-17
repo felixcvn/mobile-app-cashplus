@@ -15,6 +15,7 @@ import 'ui/history.dart';
 import 'ui/onboarding.dart';
 import 'ui/review.dart';
 import 'ui/settings.dart';
+import 'ui/splash.dart';
 import 'ui/transaction_edit.dart';
 
 Future<void> main() async {
@@ -26,15 +27,91 @@ Future<void> main() async {
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarIconBrightness: Brightness.light,
   ));
-  final auth = await AuthController.boot();
-  final repo = AppRepository();
-  final sync = SyncController(
-    repo: repo,
-    auth: auth,
-    backend: auth.configured ? FirestoreBackend(FirebaseFirestore.instance) : null,
-  );
-  repo.onLocalChange = () => unawaited(sync.syncNow());
-  runApp(RapiCashApp(repo: repo, auth: auth, sync: sync));
+  runApp(const CashBootstrap());
+}
+
+/// Shows the animated splash while Firebase/auth boot runs, then hands off to
+/// [RapiCashApp]. Keeps the splash visible for at least [SplashScreen.duration].
+class CashBootstrap extends StatefulWidget {
+  const CashBootstrap({super.key});
+
+  @override
+  State<CashBootstrap> createState() => _CashBootstrapState();
+}
+
+class _CashBootstrapState extends State<CashBootstrap> {
+  AuthController? _auth;
+  AppRepository? _repo;
+  SyncController? _sync;
+
+  @override
+  void initState() {
+    super.initState();
+    // Start the splash timer once the splash frame is actually on screen, so a
+    // slow cold start never eats the animation.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _boot());
+  }
+
+  bool _booted = false;
+
+  Future<void> _boot() async {
+    if (_booted) return;
+    _booted = true;
+    final minSplash = Future<void>.delayed(SplashScreen.duration);
+    final auth = await AuthController.boot();
+    await minSplash;
+    if (!mounted) {
+      auth.dispose();
+      return;
+    }
+    final repo = AppRepository();
+    final sync = SyncController(
+      repo: repo,
+      auth: auth,
+      backend: auth.configured ? FirestoreBackend(FirebaseFirestore.instance) : null,
+    );
+    repo.onLocalChange = () => unawaited(sync.syncNow());
+    setState(() {
+      _auth = auth;
+      _repo = repo;
+      _sync = sync;
+    });
+  }
+
+  @override
+  void dispose() {
+    // Once RapiCashApp is mounted it owns/disposes these.
+    if (_sync == null) {
+      _auth?.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = _repo;
+    final auth = _auth;
+    final sync = _sync;
+    final Widget child = (repo == null || auth == null || sync == null)
+        ? const MaterialApp(
+            key: ValueKey('splash'),
+            title: 'Cash+',
+            debugShowCheckedModeBanner: false,
+            home: SplashScreen(),
+          )
+        : RapiCashApp(
+            key: const ValueKey('app'),
+            repo: repo,
+            auth: auth,
+            sync: sync,
+          );
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 350),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: child,
+    );
+  }
 }
 
 class RapiCashApp extends StatefulWidget {
@@ -204,7 +281,7 @@ class _RapiCashAppState extends State<RapiCashApp> with WidgetsBindingObserver {
       home: ListenableBuilder(
         listenable: Listenable.merge([auth, repo]),
         builder: (context, _) {
-          if (auth.initializing || repo.loading) return const _LoadingScreen();
+          if (auth.initializing || repo.loading) return const SplashScreen();
           if (!auth.configured) return AuthSetupScreen(bootError: auth.bootError);
           if (auth.user == null) return AuthScreen(auth: auth);
           if (!repo.onboarded) return OnboardingScreen(repo: repo);
@@ -213,26 +290,6 @@ class _RapiCashAppState extends State<RapiCashApp> with WidgetsBindingObserver {
       ),
     );
   }
-}
-
-class _LoadingScreen extends StatelessWidget {
-  const _LoadingScreen();
-
-  @override
-  Widget build(BuildContext context) => const Scaffold(
-        body: Stack(
-          children: [
-            Positioned.fill(child: AuroraBackground()),
-            Center(
-              child: SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: kCyan),
-              ),
-            ),
-          ],
-        ),
-      );
 }
 
 class HomeShell extends StatefulWidget {
