@@ -11,7 +11,7 @@ class FirebaseConfig {
 
   static const apiKey = 'AIzaSyB52t-NCk_zjOcdMIKEJVfXkFhfO4q95h8';
   static const appId = '1:65731832158:android:b9d0ee0976cedae5d007cf';
-  static const messagingSenderId = '65731832158D';
+  static const messagingSenderId = '65731832158';
   static const projectId = 'cashplus-32b34';
 
   /// Opsional; boleh dibiarkan placeholder.
