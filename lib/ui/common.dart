@@ -2,18 +2,18 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-// Dark, cool palette. One family of blue-tinted neutrals, cyan primary.
-const kInk = Color(0xFFF2F7FB);
-const kMuted = Color(0xFF93A4B8);
+// Monochrome liquid-glass palette: neutral blacks, greys and white accents.
+const kInk = Color(0xFFF5F5F7);
+const kMuted = Color(0xFF9A9AA1);
 const kLine = Color(0x1FFFFFFF);
-const kCyan = Color(0xFF5EE1FF);
+const kCyan = Color(0xFFFFFFFF); // primary accent: white
 const kGreen = kCyan; // alias kept so existing call sites read the same
-const kGreenSoft = Color(0x1F5EE1FF);
-const kViolet = Color(0xFFA78BFA);
-const kMint = Color(0xFF6EE7B7);
-const kAmber = Color(0xFFF8C778);
-const kDanger = Color(0xFFFF7D8A);
-const kPaper = Color(0xFF05090F);
+const kGreenSoft = Color(0x1FFFFFFF);
+const kViolet = Color(0xFFB4B4BC);
+const kMint = Color(0xFFD6D6DC);
+const kAmber = Color(0xFFC7C7CC);
+const kDanger = Color(0xFFFF6B6B);
+const kPaper = Color(0xFF0B0B0C);
 
 /// Deep tinted base + slow aurora glows. Fixed, sits behind every screen.
 class AuroraBackground extends StatelessWidget {
@@ -27,14 +27,14 @@ class AuroraBackground extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF08111C), Color(0xFF05090F), Color(0xFF060A12)],
+                colors: [Color(0xFF121214), Color(0xFF0A0A0B), Color(0xFF0D0D0F)],
               ),
             ),
             child: Stack(
               children: const [
-                Positioned(top: -130, left: -110, child: _Glow(kCyan, 360, 0.22)),
-                Positioned(top: 40, right: -140, child: _Glow(kViolet, 340, 0.18)),
-                Positioned(bottom: -140, left: -80, child: _Glow(kMint, 340, 0.11)),
+                Positioned(top: -130, left: -110, child: _Glow(Colors.white, 360, 0.07)),
+                Positioned(top: 40, right: -140, child: _Glow(kViolet, 340, 0.06)),
+                Positioned(bottom: -140, left: -80, child: _Glow(kMint, 340, 0.04)),
               ],
             ),
           ),
@@ -95,14 +95,14 @@ class SurfaceCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         borderRadius: shape,
-        color: Color(0xFF101A26).withValues(alpha: blurred ? 0.55 : 0.92),
+        color: Color(0xFF1C1C1E).withValues(alpha: blurred ? 0.55 : 0.92),
         border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
             Colors.white.withValues(alpha: 0.09),
-            (tint ?? Colors.white).withValues(alpha: 0.03),
+            (tint ?? Colors.white).withValues(alpha: 0.02),
           ],
         ),
       ),
@@ -165,9 +165,9 @@ class _GradientButtonState extends State<GradientButton> {
           height: widget.height,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(colors: [kCyan, kViolet]),
+            gradient: const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0xFFDCDCE0)]),
             boxShadow: [
-              BoxShadow(color: kCyan.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8)),
+              BoxShadow(color: Colors.white.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 8)),
             ],
           ),
           child: Material(
@@ -179,7 +179,7 @@ class _GradientButtonState extends State<GradientButton> {
               child: Center(
                 child: DefaultTextStyle(
                   style: const TextStyle(
-                    color: Color(0xFF06121A),
+                    color: kPaper,
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
                   ),
@@ -214,11 +214,11 @@ class GlassChip extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(99),
         border: Border.all(
-          color: selected ? kCyan.withValues(alpha: 0.55) : Colors.white.withValues(alpha: 0.12),
+          color: selected ? Colors.white.withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.12),
         ),
         gradient: LinearGradient(
           colors: selected
-              ? [kCyan.withValues(alpha: 0.26), kViolet.withValues(alpha: 0.18)]
+              ? [Colors.white.withValues(alpha: 1), const Color(0xFFDCDCE0).withValues(alpha: 1)]
               : [Colors.white.withValues(alpha: 0.07), Colors.white.withValues(alpha: 0.03)],
         ),
       ),
@@ -233,8 +233,8 @@ class GlassChip extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : kMuted,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                color: selected ? kPaper : kMuted,
               ),
             ),
           ),

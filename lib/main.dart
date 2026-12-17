@@ -181,12 +181,12 @@ class _RapiCashAppState extends State<RapiCashApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     const scheme = ColorScheme.dark(
       primary: kCyan,
-      onPrimary: Color(0xFF041018),
+      onPrimary: kPaper,
       secondary: kViolet,
-      onSecondary: Colors.white,
+      onSecondary: kPaper,
       error: kDanger,
-      onError: Color(0xFF20070A),
-      surface: Color(0xFF0A121C),
+      onError: kPaper,
+      surface: Color(0xFF161617),
       onSurface: kInk,
     );
 
@@ -238,7 +238,7 @@ class _RapiCashAppState extends State<RapiCashApp> with WidgetsBindingObserver {
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(
             backgroundColor: kCyan,
-            foregroundColor: const Color(0xFF041018),
+            foregroundColor: kPaper,
             textStyle: const TextStyle(fontWeight: FontWeight.w700),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
@@ -267,12 +267,12 @@ class _RapiCashAppState extends State<RapiCashApp> with WidgetsBindingObserver {
         ),
         snackBarTheme: SnackBarThemeData(
           behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF10202D),
+          backgroundColor: const Color(0xFF232325),
           contentTextStyle: const TextStyle(color: kInk),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
         dialogTheme: DialogThemeData(
-          backgroundColor: const Color(0xFF0D1722),
+          backgroundColor: const Color(0xFF1A1A1C),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
           titleTextStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: kInk),
           contentTextStyle: const TextStyle(fontSize: 14, height: 1.5, color: kMuted),
@@ -500,16 +500,16 @@ class _LiquidGlassNavState extends State<LiquidGlassNav> with SingleTickerProvid
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF162434), Color(0xFF0A131E)],
+          colors: [Color(0xFF262628), Color(0xFF121213)],
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.42),
+            color: Colors.black.withValues(alpha: 0.55),
             blurRadius: 18,
             offset: const Offset(0, 10),
           ),
           BoxShadow(
-            color: kCyan.withValues(alpha: 0.08),
+            color: Colors.white.withValues(alpha: 0.06),
             blurRadius: 16,
             offset: const Offset(0, -2),
           ),
@@ -586,18 +586,18 @@ class _LiquidDroplet extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(25),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.30), width: 1.1),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.34), width: 1.1),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            kCyan.withValues(alpha: 0.34),
-            kViolet.withValues(alpha: 0.28),
+            Colors.white.withValues(alpha: 0.26),
+            Colors.white.withValues(alpha: 0.10),
           ],
         ),
         boxShadow: [
           BoxShadow(
-            color: kCyan.withValues(alpha: 0.18),
+            color: Colors.white.withValues(alpha: 0.12),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -697,7 +697,7 @@ class _NavItem extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
-                                color: Color(0xFF06121A),
+                                color: kPaper,
                               ),
                             ),
                           ),
@@ -744,12 +744,12 @@ class _GlassFab extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
-              color: const Color(0xFF101A26).withValues(alpha: 0.92),
-              border: Border.all(color: kCyan.withValues(alpha: 0.45)),
+              color: const Color(0xFF1C1C1E).withValues(alpha: 0.92),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
               gradient: LinearGradient(
-                colors: [kCyan.withValues(alpha: 0.26), kViolet.withValues(alpha: 0.20)],
+                colors: [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.05)],
               ),
-              boxShadow: [BoxShadow(color: kCyan.withValues(alpha: 0.2), blurRadius: 18, offset: const Offset(0, 8))],
+              boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.10), blurRadius: 18, offset: const Offset(0, 8))],
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,

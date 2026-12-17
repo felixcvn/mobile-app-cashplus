@@ -40,7 +40,7 @@ class OnboardingScreen extends StatelessWidget {
                             child: const Text(
                               'C+',
                               style: TextStyle(
-                                color: Color(0xFF06121A),
+                                color: kPaper,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: -0.5,
@@ -152,7 +152,7 @@ class OnboardingScreen extends StatelessWidget {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.settings_outlined, size: 18, color: Color(0xFF06121A)),
+                              Icon(Icons.settings_outlined, size: 18, color: kPaper),
                               SizedBox(width: 8),
                               Text('Aktifkan akses notifikasi'),
                             ],

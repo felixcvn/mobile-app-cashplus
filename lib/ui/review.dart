@@ -15,7 +15,7 @@ class ReviewScreen extends StatelessWidget {
     final pending = repo.pending;
     return RefreshIndicator(
       color: kCyan,
-      backgroundColor: const Color(0xFF0E1824),
+      backgroundColor: const Color(0xFF1C1C1E),
       onRefresh: repo.refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),

@@ -199,7 +199,7 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
                         const SizedBox(height: 14),
                         DropdownButtonFormField<String>(
                           value: kCategories.contains(_category) ? _category : 'Lainnya',
-                          dropdownColor: const Color(0xFF0E1A26),
+                          dropdownColor: const Color(0xFF1C1C1E),
                           decoration: const InputDecoration(labelText: 'Kategori'),
                           items: [
                             for (final c in kCategories)

@@ -52,7 +52,7 @@ class SettingsScreen extends StatelessWidget {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: failed ? kDanger : kCyan,
-              foregroundColor: failed ? Colors.white : const Color(0xFF041018),
+              foregroundColor: failed ? Colors.white : kPaper,
             ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Keluar'),
@@ -143,7 +143,7 @@ class SettingsScreen extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF06121A),
+                        color: kPaper,
                       ),
                     ),
                   ),

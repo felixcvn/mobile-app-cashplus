@@ -104,7 +104,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return RefreshIndicator(
       color: kCyan,
-      backgroundColor: const Color(0xFF0E1824),
+      backgroundColor: const Color(0xFF1C1C1E),
       onRefresh: repo.refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -130,7 +130,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 child: const Text(
                   'C+',
                   style: TextStyle(
-                    color: Color(0xFF06121A),
+                    color: kPaper,
                     fontSize: 14,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -0.5,
@@ -283,7 +283,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _QuickAction(
                 icon: Icons.tune_rounded,
                 label: 'Atur',
-                glow: const Color(0xFF60A5FA),
+                glow: const Color(0xFF8E8E93),
                 onTap: () => widget.onOpenTab?.call(3),
               ),
             ],
@@ -520,7 +520,7 @@ class _QuickAction extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF06121A),
+                          color: kPaper,
                         ),
                       ),
                     ),

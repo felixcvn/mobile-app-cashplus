@@ -281,7 +281,7 @@ class _BrandMark extends StatelessWidget {
             child: const Text(
               'C+',
               style: TextStyle(
-                color: Color(0xFF06121A),
+                color: kPaper,
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
                 letterSpacing: -0.5,
@@ -368,7 +368,7 @@ class _GoogleMark extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w900,
-            color: Color(0xFF4285F4),
+            color: kPaper,
             height: 1,
           ),
         ),
@@ -559,7 +559,7 @@ class _LoginFormState extends State<_LoginForm> {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.2,
-                          color: Color(0xFF06121A),
+                          color: kPaper,
                         ),
                       )
                     : const Text('Masuk'),
@@ -708,7 +708,7 @@ class _RegisterFormState extends State<_RegisterForm> {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.2,
-                          color: Color(0xFF06121A),
+                          color: kPaper,
                         ),
                       )
                     : const Text('Daftar'),
