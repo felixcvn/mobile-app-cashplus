@@ -3,13 +3,22 @@ import 'package:flutter/services.dart';
 
 import '../models.dart';
 import '../native.dart';
+import '../receipt_parser.dart';
 import 'common.dart';
 
 class TransactionEditScreen extends StatefulWidget {
-  const TransactionEditScreen({super.key, required this.repo, this.transaction});
+  const TransactionEditScreen({
+    super.key,
+    required this.repo,
+    this.transaction,
+    this.initialDraft,
+  });
 
   final AppRepository repo;
   final Transaction? transaction;
+
+  /// Prefill from on-device receipt OCR; still requires manual save.
+  final ReceiptDraft? initialDraft;
 
   @override
   State<TransactionEditScreen> createState() => _TransactionEditScreenState();
@@ -30,11 +39,14 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
   void initState() {
     super.initState();
     final base = _base;
-    _amount = TextEditingController(text: base == null ? '' : '${base.amount}');
-    _merchant = TextEditingController(text: base?.merchant ?? '');
+    final draft = base == null ? widget.initialDraft : null;
+    _amount = TextEditingController(
+      text: base == null ? (draft?.amount?.toString() ?? '') : '${base.amount}',
+    );
+    _merchant = TextEditingController(text: base?.merchant ?? draft?.merchant ?? '');
     _type = base?.type ?? TxType.expense;
-    _category = base?.category ?? 'Lainnya';
-    _occurredAt = base?.occurredAt ?? DateTime.now();
+    _category = normalizeCategory(base?.category ?? draft?.category ?? 'Lainnya');
+    _occurredAt = base?.occurredAt ?? draft?.date ?? DateTime.now();
   }
 
   @override
@@ -146,7 +158,9 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text(
-          base == null ? 'Catat manual' : (isPending ? 'Edit draf' : 'Edit transaksi'),
+          base == null
+              ? (widget.initialDraft == null ? 'Catat manual' : 'Catat dari struk')
+              : (isPending ? 'Edit draf' : 'Edit transaksi'),
         ),
       ),
       body: Stack(

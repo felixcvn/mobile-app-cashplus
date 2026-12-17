@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../native.dart';
+import '../receipt_scanner.dart';
 import 'common.dart';
 import 'transaction_edit.dart';
 
 enum _Filter { all, today, week, month }
 
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key, required this.repo});
+  const HistoryScreen({super.key, required this.repo, this.scanReceipt});
 
   final AppRepository repo;
+  final ReceiptScan? scanReceipt;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -19,6 +21,56 @@ class HistoryScreen extends StatefulWidget {
 class _HistoryScreenState extends State<HistoryScreen> {
   final _search = TextEditingController();
   _Filter _filter = _Filter.all;
+  bool _scanning = false;
+
+  Future<void> _scan() async {
+    final source = await showModalBottomSheet<ReceiptSource>(
+      context: context,
+      backgroundColor: const Color(0xFF1C1C1E),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined, color: kInk),
+              title: const Text('Ambil foto struk'),
+              onTap: () => Navigator.pop(context, ReceiptSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: kInk),
+              title: const Text('Pilih dari galeri'),
+              onTap: () => Navigator.pop(context, ReceiptSource.gallery),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    setState(() => _scanning = true);
+    try {
+      final draft = await (widget.scanReceipt ?? scanReceipt)(source);
+      if (!mounted || draft == null) return;
+      if (draft.amount == null && draft.merchant == null && draft.date == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Struk tidak terbaca jelas. Coba foto ulang atau catat manual.')),
+        );
+        return;
+      }
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => TransactionEditScreen(repo: widget.repo, initialDraft: draft),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal memindai struk. Coba lagi.')),
+      );
+    } finally {
+      if (mounted) setState(() => _scanning = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -91,6 +143,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 const SizedBox(width: 8),
               ],
             ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _scanning ? null : _scan,
+            icon: _scanning
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: kCyan),
+                  )
+                : const Icon(Icons.document_scanner_outlined, size: 18),
+            label: Text(_scanning ? 'Memindai struk...' : 'Scan struk'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
         ),
         const SizedBox(height: 16),

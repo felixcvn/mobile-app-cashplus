@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../insights.dart';
 import '../models.dart';
 import '../native.dart';
 import 'common.dart';
@@ -101,6 +102,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final topCategory = byCategory.isEmpty ? null : byCategory.entries.first;
     final expenseSeries = _sevenDaySeries(confirmed, TxType.expense, _range.end);
     final incomeSeries = _sevenDaySeries(confirmed, TxType.income, _range.end);
+    final insights = buildMoneyInsights(
+      confirmed,
+      start: _range.start,
+      end: _range.end,
+    );
 
     return RefreshIndicator(
       color: kCyan,
@@ -374,6 +380,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
           const SizedBox(height: 22),
+          const SectionLabel('Rekomendasi'),
+          SurfaceCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Column(
+              children: [
+                for (var i = 0; i < insights.length; i++) ...[
+                  _InsightTile(insight: insights[i]),
+                  if (i != insights.length - 1)
+                    const Divider(height: 1, color: kLine),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
           const SectionLabel('Kategori'),
           if (byCategory.isEmpty)
             const SurfaceCard(
@@ -538,6 +558,63 @@ class _PendingBanner extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      );
+}
+
+class _InsightTile extends StatelessWidget {
+  const _InsightTile({required this.insight});
+
+  final MoneyInsight insight;
+
+  IconData get _icon => switch (insight.kind) {
+        InsightKind.balance => Icons.account_balance_wallet_outlined,
+        InsightKind.category => Icons.pie_chart_outline_rounded,
+        InsightKind.average => Icons.show_chart_rounded,
+        InsightKind.trend => Icons.trending_up_rounded,
+        InsightKind.largest => Icons.receipt_long_outlined,
+        InsightKind.empty => Icons.lightbulb_outline_rounded,
+      };
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(11),
+                color: kCyan.withValues(alpha: 0.10),
+                border: Border.all(color: kCyan.withValues(alpha: 0.24)),
+              ),
+              child: Icon(_icon, size: 18, color: kCyan),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    insight.title,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: kInk,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    insight.detail,
+                    style: const TextStyle(fontSize: 12, height: 1.4, color: kMuted),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       );
 }

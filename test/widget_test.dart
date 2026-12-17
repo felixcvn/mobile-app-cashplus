@@ -1,15 +1,22 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rapicash/auth.dart';
 import 'package:rapicash/main.dart';
 import 'package:rapicash/models.dart';
 import 'package:rapicash/native.dart';
+import 'package:rapicash/receipt_parser.dart';
+import 'package:rapicash/receipt_scanner.dart';
 import 'package:rapicash/sync.dart';
 import 'package:rapicash/ui/auth.dart';
 import 'package:rapicash/ui/dashboard.dart';
+import 'package:rapicash/ui/history.dart';
 import 'package:rapicash/ui/onboarding.dart';
 import 'package:rapicash/ui/review.dart';
 import 'package:rapicash/ui/splash.dart';
+import 'package:rapicash/ui/transaction_edit.dart';
 
 import 'fakes.dart';
 
@@ -208,6 +215,121 @@ void main() {
     expect(fake.lastName, 'Budi');
     expect(fake.lastEmail, 'budi@example.com');
     expect(auth.user?.email, 'budi@example.com');
+  });
+
+  testWidgets('scan receipt opens prefilled edit form and saves as manual', (tester) async {
+    final repo = _repo(const []);
+    const channel = MethodChannel('id.rapicash/native');
+    String? savedJson;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'updateTransaction') {
+        savedJson = (call.arguments as Map)['json'] as String?;
+      }
+      if (call.method == 'listTransactions') return '[]';
+      if (call.method == 'status') return '{"enabled":true,"onboarded":true}';
+      return null;
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: HistoryScreen(
+          repo: repo,
+          scanReceipt: (source) async {
+            expect(source, ReceiptSource.gallery);
+            return ReceiptDraft(
+              amount: 25000,
+              merchant: 'Indomaret',
+              date: DateTime(2026, 12, 15),
+              category: 'Belanja',
+            );
+          },
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Scan struk'));
+    await tester.tap(find.text('Scan struk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pilih dari galeri'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Catat dari struk'), findsOneWidget);
+    expect(find.text('25000'), findsOneWidget);
+    expect(find.text('Indomaret'), findsOneWidget);
+    expect(find.text('Belanja'), findsWidgets);
+
+    await tester.ensureVisible(find.text('Simpan transaksi'));
+    await tester.tap(find.text('Simpan transaksi'));
+    await tester.pumpAndSettle();
+
+    expect(savedJson, isNotNull);
+    final saved = jsonDecode(savedJson!) as Map<String, dynamic>;
+    expect(saved['amount'], 25000);
+    expect(saved['merchant'], 'Indomaret');
+    expect(saved['category'], 'Belanja');
+    expect(saved['source'], 'manual');
+    expect(saved['status'], 'confirmed');
+  });
+
+  testWidgets('scan receipt handles unreadable text without opening form', (tester) async {
+    final repo = _repo(const []);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: HistoryScreen(
+          repo: repo,
+          scanReceipt: (_) async => const ReceiptDraft(),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Scan struk'));
+    await tester.tap(find.text('Scan struk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ambil foto struk'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Struk tidak terbaca jelas'), findsOneWidget);
+    expect(find.text('Catat dari struk'), findsNothing);
+  });
+
+  testWidgets('dashboard renders recommendation section for range', (tester) async {
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final repo = _repo([
+      _tx(amount: 20000, status: TxStatus.confirmed, category: 'Makan & Minum'),
+    ]);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: DashboardScreen(repo: repo, onOpenReview: () {})),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('REKOMENDASI'), findsOneWidget);
+    expect(find.textContaining('Makan & Minum paling boros'), findsOneWidget);
+  });
+
+  testWidgets('edit screen prefilled draft keeps manual source', (tester) async {
+    final repo = _repo(const []);
+    await tester.pumpWidget(MaterialApp(
+      home: TransactionEditScreen(
+        repo: repo,
+        initialDraft: ReceiptDraft(
+          amount: 15000,
+          merchant: 'Warung',
+          date: DateTime(2026, 12, 1),
+          category: 'Makan & Minum',
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Catat dari struk'), findsOneWidget);
+    expect(find.text('15000'), findsOneWidget);
   });
 
   testWidgets('splash shows logo and wordmark then settles', (tester) async {

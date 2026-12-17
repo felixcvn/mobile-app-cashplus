@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "id.rapicash.rapicash"
-    compileSdk = flutter.compileSdkVersion
+    // ML Kit text recognition 0.16 requires compiling against SDK 36.
+    compileSdk = 36
     // firebase plugins require NDK 27; highest installed wins (backward compatible).
     ndkVersion = "27.0.12077973"
 
