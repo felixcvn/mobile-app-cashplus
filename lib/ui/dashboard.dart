@@ -112,32 +112,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(11),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [kCyan, kViolet],
-                  ),
-                  boxShadow: [
-                    BoxShadow(color: kCyan.withValues(alpha: 0.35), blurRadius: 16),
-                  ],
-                ),
-                child: const Text(
-                  'C+',
-                  style: TextStyle(
-                    color: kPaper,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
