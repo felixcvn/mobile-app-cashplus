@@ -29,7 +29,10 @@ object Ingestor {
         )
         val inserted = TransactionStore.insertIfNew(context.applicationContext, tx)
         Log.d(TAG, "parse_result=${if (inserted) "draft_created" else "duplicate"} source=$source")
-        if (inserted) MainActivity.notifyDraftChanged()
+        if (inserted) {
+            MainActivity.notifyDraftChanged()
+            ReviewNotifier.show(context)
+        }
         return inserted
     }
 }

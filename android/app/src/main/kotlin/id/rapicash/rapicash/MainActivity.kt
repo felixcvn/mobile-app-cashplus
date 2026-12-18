@@ -1,7 +1,9 @@
 package id.rapicash.rapicash
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -37,6 +39,14 @@ class MainActivity : FlutterActivity() {
                     "status" -> result.success(statusJson())
                     "openNotificationSettings" -> {
                         openNotificationSettings()
+                        result.success(null)
+                    }
+                    "requestPostNotifications" -> {
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
+                        }
                         result.success(null)
                     }
                     "listTransactions" -> result.success(

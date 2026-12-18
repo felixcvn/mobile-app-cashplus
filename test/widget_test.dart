@@ -11,6 +11,7 @@ import 'package:rapicash/receipt_parser.dart';
 import 'package:rapicash/receipt_scanner.dart';
 import 'package:rapicash/sync.dart';
 import 'package:rapicash/ui/auth.dart';
+import 'package:rapicash/ui/common.dart';
 import 'package:rapicash/ui/dashboard.dart';
 import 'package:rapicash/ui/history.dart';
 import 'package:rapicash/ui/onboarding.dart';
@@ -74,6 +75,40 @@ void main() {
     expect(find.text('−Rp20.000'), findsOneWidget);
     expect(find.text('Konfirmasi'), findsOneWidget);
     expect(find.text('Hapus'), findsOneWidget);
+  });
+
+  testWidgets('confirming draft shows green success snackbar near top', (tester) async {
+    final tx = _tx(amount: 20000, status: TxStatus.pendingReview);
+    final repo = _repo([tx]);
+    const channel = MethodChannel('id.rapicash/native');
+    String? savedJson;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'updateTransaction') {
+        savedJson = (call.arguments as Map)['json'] as String?;
+      }
+      if (call.method == 'listTransactions') return '[]';
+      if (call.method == 'status') return '{"enabled":true,"onboarded":true}';
+      return null;
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: ReviewScreen(repo: repo)),
+    ));
+
+    await tester.tap(find.text('Konfirmasi'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect((jsonDecode(savedJson!) as Map<String, dynamic>)['status'], 'confirmed');
+    final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
+    expect(snackBar.backgroundColor, kSuccess);
+    expect(snackBar.behavior, SnackBarBehavior.floating);
+    expect(tester.getTopLeft(find.byType(SnackBar)).dy, lessThan(150));
+    expect(find.text('Rp20.000 dikonfirmasi ke Bisnis.'), findsOneWidget);
   });
 
   testWidgets('onboarding asks for notification access', (tester) async {

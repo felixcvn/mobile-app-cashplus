@@ -346,6 +346,7 @@ class _HomeShellState extends State<HomeShell> {
       ),
     ];
     repo.addListener(_onRepoChanged);
+    if (NativeApi.supported) unawaited(NativeApi.requestPostNotifications());
   }
 
   @override

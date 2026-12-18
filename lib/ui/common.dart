@@ -13,7 +13,38 @@ const kViolet = Color(0xFFB4B4BC);
 const kMint = Color(0xFFD6D6DC);
 const kAmber = Color(0xFFC7C7CC);
 const kDanger = Color(0xFFFF6B6B);
+const kSuccess = Color(0xFF2FBF71);
 const kPaper = Color(0xFF0B0B0C);
+
+/// Success feedback: green bar pinned near the top. Errors keep the theme's
+/// normal bottom placement so success vs failure is instantly readable.
+void showSuccessSnack(BuildContext context, String message) {
+  final size = MediaQuery.sizeOf(context);
+  final topPad = MediaQuery.paddingOf(context).top;
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: kSuccess,
+        elevation: 6,
+        duration: const Duration(seconds: 2),
+        margin: EdgeInsets.fromLTRB(16, 0, 16, size.height - topPad - 100),
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+}
 
 /// Deep tinted base + slow aurora glows. Fixed, sits behind every screen.
 class AuroraBackground extends StatelessWidget {

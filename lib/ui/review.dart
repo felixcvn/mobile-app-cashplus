@@ -90,9 +90,7 @@ class _DraftCard extends StatelessWidget {
       return;
     }
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${rupiah(tx.amount)} dikonfirmasi ke ${tx.category}.')),
-    );
+    showSuccessSnack(context, '${rupiah(tx.amount)} dikonfirmasi ke ${tx.category}.');
   }
 
   Future<void> _dismiss(BuildContext context) async {

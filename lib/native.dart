@@ -36,6 +36,9 @@ class NativeApi {
   static Future<void> openNotificationSettings() =>
       _channel.invokeMethod('openNotificationSettings');
 
+  static Future<void> requestPostNotifications() =>
+      _channel.invokeMethod('requestPostNotifications');
+
   static Future<List<Transaction>> listTransactions() async =>
       decodeTransactions(await _channel.invokeMethod<String>('listTransactions') ?? '[]');
 
