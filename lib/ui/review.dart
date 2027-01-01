@@ -14,68 +14,52 @@ class ReviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final pending = repo.pending;
     return RefreshIndicator(
-      color: kCyan,
-      backgroundColor: const Color(0xFF1C1C1E),
+      color: kInk,
+      backgroundColor: kHighlight,
       onRefresh: repo.refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 160),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Perlu dikonfirmasi',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kInk),
-                ),
+          ReceiptHead(
+            title: 'Perlu dikonfirmasi',
+            sub: pending.isEmpty ? null : '${pending.length} draf menunggu',
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 4, 2, 14),
+            child: Text(
+              'Draf dari notifikasi. Periksa nominal dan kategori sebelum dicatat. '
+              'Isi notifikasi mentah tidak disimpan.',
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.45,
+                color: muted(context),
               ),
-              if (pending.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: kAmber.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: kAmber.withValues(alpha: 0.35)),
-                  ),
-                  child: Text(
-                    '${pending.length} draf',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: kAmber,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'Draf dari notifikasi. Periksa nominal dan kategori sebelum dicatat. '
-            'Isi notifikasi mentah tidak disimpan.',
-            style: TextStyle(fontSize: 13, height: 1.45, color: kMuted),
-          ),
-          const SizedBox(height: 20),
           if (pending.isEmpty)
-            const SurfaceCard(
-              child: EmptyState(
-                icon: Icons.done_all_rounded,
-                title: 'Tidak ada draf',
-                message: 'Transaksi baru dari notifikasi myBCA akan muncul di sini untuk kamu tinjau.',
-              ),
+            const EmptyState(
+              icon: Icons.done_all_rounded,
+              title: 'Tidak ada draf',
+              message:
+                  'Transaksi baru dari notifikasi myBCA akan muncul di sini untuk kamu tinjau.',
             )
           else
-            for (final tx in pending) ...[
-              _DraftCard(repo: repo, tx: tx),
-              const SizedBox(height: 14),
-            ],
+            for (final tx in pending)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: _DraftRow(repo: repo, tx: tx),
+              ),
+          const ReceiptFoot('DRAF TERSIMPAN DI PERANGKAT INI'),
         ],
       ),
     );
   }
 }
 
-class _DraftCard extends StatelessWidget {
-  const _DraftCard({required this.repo, required this.tx});
+/// One draft as a highlighted receipt block: amount, meta lines, actions.
+class _DraftRow extends StatelessWidget {
+  const _DraftRow({required this.repo, required this.tx});
 
   final AppRepository repo;
   final Transaction tx;
@@ -85,12 +69,17 @@ class _DraftCard extends StatelessWidget {
       await repo.confirm(tx);
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal konfirmasi: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gagal konfirmasi: $e')));
       }
       return;
     }
     if (!context.mounted) return;
-    showSuccessSnack(context, '${rupiah(tx.amount)} dikonfirmasi ke ${tx.category}.');
+    showSuccessSnack(
+      context,
+      '${rupiah(tx.amount)} dikonfirmasi ke ${tx.category}.',
+    );
   }
 
   Future<void> _dismiss(BuildContext context) async {
@@ -98,7 +87,9 @@ class _DraftCard extends StatelessWidget {
       await repo.dismiss(tx);
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal menghapus: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gagal menghapus: $e')));
       }
       return;
     }
@@ -116,8 +107,9 @@ class _DraftCard extends StatelessWidget {
       label:
           '${isIncome ? 'Pemasukan' : 'Pengeluaran'} ${rupiah(tx.amount)}, kategori ${tx.category}, '
           '${formatDate(tx.occurredAt)} ${formatTime(tx.occurredAt)}, sumber ${tx.sourceLabel}',
-      child: SurfaceCard(
-        tint: isIncome ? kMint : kCyan,
+      child: Block(
+        color: kDraft,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -130,73 +122,107 @@ class _DraftCard extends StatelessWidget {
                     children: [
                       Text(
                         '${isIncome ? '+' : '−'}${rupiah(tx.amount)}',
-                        style: TextStyle(
-                          fontSize: 27,
+                        style: const TextStyle(
+                          fontSize: 30,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: -0.6,
-                          color: isIncome ? kMint : kInk,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                          letterSpacing: -0.8,
+                          height: 1.1,
+                          color: kInk,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 6),
                       Text(
                         '${formatDate(tx.occurredAt)} · ${formatTime(tx.occurredAt)}',
-                        style: const TextStyle(fontSize: 12, color: kMuted),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: kInk,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                SourcePill(tx.sourceLabel, positive: tx.source == TxSource.mybcaNotification),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                SourcePill(tx.category, positive: true),
-                if (tx.sourceCategory != null && tx.sourceCategory != tx.category)
-                  SourcePill('myBCA: ${tx.sourceCategory}'),
-                if (tx.merchant != null) SourcePill(tx.merchant!),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Icon(
-                  tx.confidence >= 0.9 ? Icons.verified_outlined : Icons.help_outline,
-                  size: 14,
-                  color: kMuted,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  'Keyakinan parser ${(tx.confidence * 100).round()}%',
-                  style: const TextStyle(fontSize: 11, color: kMuted),
+                SourcePill(
+                  tx.sourceLabel,
+                  positive: tx.source == TxSource.mybcaNotification,
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            Container(height: 1, color: kLine),
-            const SizedBox(height: 10),
+            _MetaLine(label: 'Kategori', value: tx.category),
+            if (tx.sourceCategory != null && tx.sourceCategory != tx.category)
+              _MetaLine(label: 'myBCA', value: tx.sourceCategory!),
+            if (tx.merchant != null)
+              _MetaLine(label: 'Merchant', value: tx.merchant!),
+            _MetaLine(
+              label: 'Keyakinan parser',
+              value: '${(tx.confidence * 100).round()}%',
+              icon: tx.confidence >= 0.9
+                  ? Icons.verified_outlined
+                  : Icons.help_outline,
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
-                TextButton(
+                OutlinedButton(
                   onPressed: () => _dismiss(context),
-                  style: TextButton.styleFrom(foregroundColor: kMuted),
-                  child: const Text('Hapus'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => TransactionEditScreen(repo: repo, transaction: tx),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: kDangerDeep,
+                    foregroundColor: kPaper,
+                    side: const BorderSide(color: kInk, width: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.zero,
                     ),
                   ),
-                  child: const Text('Edit'),
+                  child: const Text(
+                    'Hapus',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          TransactionEditScreen(repo: repo, transaction: tx),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: kPaper,
+                    foregroundColor: kInk,
+                    side: const BorderSide(color: kInk, width: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.zero,
+                    ),
+                  ),
+                  child: const Text(
+                    'Edit',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ),
                 const Spacer(),
                 FilledButton(
                   onPressed: () => _confirm(context),
-                  child: const Text('Konfirmasi'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: kInk,
+                    foregroundColor: kPaper,
+                    side: const BorderSide(color: kInk, width: 2),
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.zero,
+                    ),
+                  ),
+                  child: const Text(
+                    'Konfirmasi',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ),
               ],
             ),
@@ -205,4 +231,47 @@ class _DraftCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Label/value line inside a draft block.
+class _MetaLine extends StatelessWidget {
+  const _MetaLine({required this.label, required this.value, this.icon});
+
+  final String label;
+  final String value;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 14, color: kInk),
+          const SizedBox(width: 4),
+        ],
+        SizedBox(
+          width: 110,
+          child: Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11.5,
+              color: kInk,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              fontSize: 12.5,
+              color: kInk,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

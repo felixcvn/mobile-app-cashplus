@@ -26,18 +26,17 @@ Transaction _tx({
   required TxStatus status,
   String category = 'Bisnis',
   TxType type = TxType.expense,
-}) =>
-    Transaction(
-      id: '$amount-$status-$category',
-      amount: amount,
-      type: type,
-      category: category,
-      occurredAt: DateTime.now(),
-      source: TxSource.mybcaNotification,
-      status: status,
-      confidence: 0.95,
-      createdAt: DateTime.now(),
-    );
+}) => Transaction(
+  id: '$amount-$status-$category',
+  amount: amount,
+  type: type,
+  category: category,
+  occurredAt: DateTime.now(),
+  source: TxSource.mybcaNotification,
+  status: status,
+  confidence: 0.95,
+  createdAt: DateTime.now(),
+);
 
 AppRepository _repo(List<Transaction> txs) {
   final repo = AppRepository()
@@ -49,15 +48,26 @@ AppRepository _repo(List<Transaction> txs) {
 }
 
 void main() {
-  testWidgets('dashboard shows confirmed total and pending banner', (tester) async {
+  testWidgets('dashboard shows confirmed total and pending banner', (
+    tester,
+  ) async {
     final repo = _repo([
       _tx(amount: 20000, status: TxStatus.confirmed),
       _tx(amount: 5000, status: TxStatus.pendingReview, category: 'Belanja'),
-      _tx(amount: 90000, status: TxStatus.confirmed, type: TxType.income, category: 'Transfer'),
+      _tx(
+        amount: 90000,
+        status: TxStatus.confirmed,
+        type: TxType.income,
+        category: 'Transfer',
+      ),
     ]);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: DashboardScreen(repo: repo, onOpenReview: () {})),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DashboardScreen(repo: repo, onOpenReview: () {}),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Rp20.000'), findsWidgets);
@@ -67,9 +77,11 @@ void main() {
 
   testWidgets('review shows draft amount and actions', (tester) async {
     final repo = _repo([_tx(amount: 20000, status: TxStatus.pendingReview)]);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: ReviewScreen(repo: repo)),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ReviewScreen(repo: repo)),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('−Rp20.000'), findsOneWidget);
@@ -77,33 +89,41 @@ void main() {
     expect(find.text('Hapus'), findsOneWidget);
   });
 
-  testWidgets('confirming draft shows green success snackbar near top', (tester) async {
+  testWidgets('confirming draft shows green success snackbar near top', (
+    tester,
+  ) async {
     final tx = _tx(amount: 20000, status: TxStatus.pendingReview);
     final repo = _repo([tx]);
     const channel = MethodChannel('id.rapicash/native');
     String? savedJson;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'updateTransaction') {
-        savedJson = (call.arguments as Map)['json'] as String?;
-      }
-      if (call.method == 'listTransactions') return '[]';
-      if (call.method == 'status') return '{"enabled":true,"onboarded":true}';
-      return null;
-    });
+          if (call.method == 'updateTransaction') {
+            savedJson = (call.arguments as Map)['json'] as String?;
+          }
+          if (call.method == 'listTransactions') return '[]';
+          if (call.method == 'status')
+            return '{"enabled":true,"onboarded":true}';
+          return null;
+        });
     addTearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null);
     });
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: ReviewScreen(repo: repo)),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ReviewScreen(repo: repo)),
+      ),
+    );
 
     await tester.tap(find.text('Konfirmasi'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect((jsonDecode(savedJson!) as Map<String, dynamic>)['status'], 'confirmed');
+    expect(
+      (jsonDecode(savedJson!) as Map<String, dynamic>)['status'],
+      'confirmed',
+    );
     final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
     expect(snackBar.backgroundColor, kSuccess);
     expect(snackBar.behavior, SnackBarBehavior.floating);
@@ -119,43 +139,54 @@ void main() {
     expect(find.text('Aktifkan akses notifikasi'), findsOneWidget);
   });
 
-  testWidgets('LiquidGlassNav slides droplet smoothly between tabs', (tester) async {
-    var selected = 0;
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: StatefulBuilder(
-          builder: (context, setState) => Center(
-            child: SizedBox(
-              width: 360,
-              child: LiquidGlassNav(
-                selectedIndex: selected,
-                pendingCount: 2,
-                onTap: (i) => setState(() => selected = i),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ));
-
-    final droplet = find.byWidgetPredicate((w) => w is Positioned && w.width != null);
-    final startLeft = tester.getTopLeft(droplet).dx;
-    await tester.tap(find.text('Riwayat'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    final midLeft = tester.getTopLeft(droplet).dx;
-    await tester.pumpAndSettle();
-    final endLeft = tester.getTopLeft(droplet).dx;
-
-    expect(selected, 2);
-    expect(midLeft, greaterThan(startLeft));
-    expect(endLeft, greaterThan(midLeft));
-  });
-
-  testWidgets('HomeShell switches tabs without parent data errors', (tester) async {
+  testWidgets('navigation bar switches tabs and shows pending badge', (
+    tester,
+  ) async {
     final repo = _repo(const []);
     final auth = AuthController(
-      FakeAuthApi(initial: const AuthUser(uid: 'u1', email: 'u1@example.com')),
+      FakeAuthApi(
+        initial: const AuthUser(uid: 'u1', email: 'u1@example.com'),
+      ),
+    );
+    await auth.initialized;
+    final sync = SyncController(
+      repo: repo,
+      auth: auth,
+      backend: FakeCloudBackend(),
+      local: FakeLocalStore(),
+    );
+    addTearDown(() {
+      sync.dispose();
+      auth.dispose();
+      repo.dispose();
+    });
+    repo.transactions = [_tx(amount: 20000, status: TxStatus.pendingReview)];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeShell(repo: repo, auth: auth, sync: sync),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Badge), findsOneWidget);
+    expect(find.text('Tambah'), findsNothing);
+    expect(find.text('Catat'), findsNothing);
+
+    await tester.tap(find.text('Tinjau').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Perlu dikonfirmasi'), findsOneWidget);
+    expect(find.text('Catat'), findsOneWidget);
+  });
+
+  testWidgets('HomeShell switches tabs without parent data errors', (
+    tester,
+  ) async {
+    final repo = _repo(const []);
+    final auth = AuthController(
+      FakeAuthApi(
+        initial: const AuthUser(uid: 'u1', email: 'u1@example.com'),
+      ),
     );
     await auth.initialized;
     final sync = SyncController(
@@ -170,7 +201,9 @@ void main() {
       repo.dispose();
     });
     await tester.pumpWidget(
-      MaterialApp(home: HomeShell(repo: repo, auth: auth, sync: sync)),
+      MaterialApp(
+        home: HomeShell(repo: repo, auth: auth, sync: sync),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -187,14 +220,21 @@ void main() {
     expect(find.text('Total Pengeluaran Bulan Ini'), findsOneWidget);
   });
 
-  testWidgets('login is required before HomeShell and sign-in starts sync', (tester) async {
+  testWidgets('login is required before HomeShell and sign-in starts sync', (
+    tester,
+  ) async {
     final repo = _repo(const []);
     final fake = FakeAuthApi();
     final auth = AuthController(fake);
     await auth.initialized;
     final cloud = FakeCloudBackend();
     final local = FakeLocalStore()..transactions = [makeTx(id: 'local')];
-    final sync = SyncController(repo: repo, auth: auth, backend: cloud, local: local);
+    final sync = SyncController(
+      repo: repo,
+      auth: auth,
+      backend: cloud,
+      local: local,
+    );
 
     await tester.pumpWidget(RapiCashApp(repo: repo, auth: auth, sync: sync));
     await tester.pumpAndSettle();
@@ -216,7 +256,9 @@ void main() {
     expect(cloud.data['uid-u@example.com']!.containsKey('local'), isTrue);
   });
 
-  testWidgets('register validates fields then calls auth service', (tester) async {
+  testWidgets('register validates fields then calls auth service', (
+    tester,
+  ) async {
     final fake = FakeAuthApi();
     final auth = AuthController(fake);
     await auth.initialized;
@@ -252,39 +294,44 @@ void main() {
     expect(auth.user?.email, 'budi@example.com');
   });
 
-  testWidgets('scan receipt opens prefilled edit form and saves as manual', (tester) async {
+  testWidgets('scan receipt opens prefilled edit form and saves as manual', (
+    tester,
+  ) async {
     final repo = _repo(const []);
     const channel = MethodChannel('id.rapicash/native');
     String? savedJson;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'updateTransaction') {
-        savedJson = (call.arguments as Map)['json'] as String?;
-      }
-      if (call.method == 'listTransactions') return '[]';
-      if (call.method == 'status') return '{"enabled":true,"onboarded":true}';
-      return null;
-    });
+          if (call.method == 'updateTransaction') {
+            savedJson = (call.arguments as Map)['json'] as String?;
+          }
+          if (call.method == 'listTransactions') return '[]';
+          if (call.method == 'status')
+            return '{"enabled":true,"onboarded":true}';
+          return null;
+        });
     addTearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, null);
     });
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: HistoryScreen(
-          repo: repo,
-          scanReceipt: (source) async {
-            expect(source, ReceiptSource.gallery);
-            return ReceiptDraft(
-              amount: 25000,
-              merchant: 'Indomaret',
-              date: DateTime(2026, 12, 15),
-              category: 'Belanja',
-            );
-          },
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HistoryScreen(
+            repo: repo,
+            scanReceipt: (source) async {
+              expect(source, ReceiptSource.gallery);
+              return ReceiptDraft(
+                amount: 25000,
+                merchant: 'Indomaret',
+                date: DateTime(2026, 12, 15),
+                category: 'Belanja',
+              );
+            },
+          ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
 
     await tester.ensureVisible(find.text('Scan struk'));
@@ -311,16 +358,20 @@ void main() {
     expect(saved['status'], 'confirmed');
   });
 
-  testWidgets('scan receipt handles unreadable text without opening form', (tester) async {
+  testWidgets('scan receipt handles unreadable text without opening form', (
+    tester,
+  ) async {
     final repo = _repo(const []);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: HistoryScreen(
-          repo: repo,
-          scanReceipt: (_) async => const ReceiptDraft(),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HistoryScreen(
+            repo: repo,
+            scanReceipt: (_) async => const ReceiptDraft(),
+          ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Scan struk'));
     await tester.tap(find.text('Scan struk'));
@@ -332,7 +383,9 @@ void main() {
     expect(find.text('Catat dari struk'), findsNothing);
   });
 
-  testWidgets('dashboard renders recommendation section for range', (tester) async {
+  testWidgets('dashboard renders recommendation section for range', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 3200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -340,28 +393,36 @@ void main() {
     final repo = _repo([
       _tx(amount: 20000, status: TxStatus.confirmed, category: 'Makan & Minum'),
     ]);
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(body: DashboardScreen(repo: repo, onOpenReview: () {})),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DashboardScreen(repo: repo, onOpenReview: () {}),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('REKOMENDASI'), findsOneWidget);
     expect(find.textContaining('Makan & Minum paling boros'), findsOneWidget);
   });
 
-  testWidgets('edit screen prefilled draft keeps manual source', (tester) async {
+  testWidgets('edit screen prefilled draft keeps manual source', (
+    tester,
+  ) async {
     final repo = _repo(const []);
-    await tester.pumpWidget(MaterialApp(
-      home: TransactionEditScreen(
-        repo: repo,
-        initialDraft: ReceiptDraft(
-          amount: 15000,
-          merchant: 'Warung',
-          date: DateTime(2026, 12, 1),
-          category: 'Makan & Minum',
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TransactionEditScreen(
+          repo: repo,
+          initialDraft: ReceiptDraft(
+            amount: 15000,
+            merchant: 'Warung',
+            date: DateTime(2026, 12, 1),
+            category: 'Makan & Minum',
+          ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
     expect(find.text('Catat dari struk'), findsOneWidget);
     expect(find.text('15000'), findsOneWidget);
@@ -376,7 +437,9 @@ void main() {
     expect(find.text('Cash+'), findsOneWidget);
   });
 
-  testWidgets('Google button signs in through the auth service', (tester) async {
+  testWidgets('Google button signs in through the auth service', (
+    tester,
+  ) async {
     final fake = FakeAuthApi();
     final auth = AuthController(fake);
     await auth.initialized;

@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "world": "neo-brutalism",
+  "mode": "operate",
+  "platform": "android",
+  "tokens": {
+    "paper": "#F5F0E6",
+    "ink": "#111111",
+    "muted": "#5B574D",
+    "highlight": "#FFD23F",
+    "danger": "#D7263D",
+    "dangerDeep": "#C81E36",
+    "income": "#1E8E4E",
+    "success": "#2FBF71",
+    "draft": "#4C8DFF",
+    "darkGround": "#15151A",
+    "darkMuted": "#B9B3A6",
+    "border": 3,
+    "shadowOffset": 5
+  },
+  "components": [
+    "Block",
+    "GradientButton",
+    "ReceiptHead",
+    "SectionLabel",
+    "ReceiptLine",
+    "ReceiptFoot",
+    "ReceiptRule",
+    "SurfaceCard",
+    "GlassChip",
+    "SourcePill",
+    "EmptyState",
+    "showSuccessSnack"
+  ],
+  "source": "lib/ui/common.dart",
+  "theme": "lib/main.dart"
+}

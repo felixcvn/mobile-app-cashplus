@@ -1,43 +1,131 @@
-import 'dart:ui' as ui;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-// Monochrome liquid-glass palette: neutral blacks, greys and white accents.
-const kInk = Color(0xFFF5F5F7);
-const kMuted = Color(0xFF9A9AA1);
-const kLine = Color(0x1FFFFFFF);
-const kCyan = Color(0xFFFFFFFF); // primary accent: white
-const kGreen = kCyan; // alias kept so existing call sites read the same
-const kGreenSoft = Color(0x1FFFFFFF);
-const kViolet = Color(0xFFB4B4BC);
-const kMint = Color(0xFFD6D6DC);
-const kAmber = Color(0xFFC7C7CC);
-const kDanger = Color(0xFFFF6B6B);
-const kSuccess = Color(0xFF2FBF71);
-const kPaper = Color(0xFF0B0B0C);
+// Neo-brutalist world: cream ground, solid colour blocks with thick black
+// outlines and hard offset shadows. Important numbers and actions are printed
+// on colour; everything else stays quiet so they stand out.
+const kPaper = Color(0xFFF5F0E6);
+const kCounter = Color(0xFFF5F0E6);
+const kInk = Color(0xFF111111);
+const kMuted = Color(0xFF5B574D);
+const kLine = Color(0xFF111111);
+const kHighlight = Color(0xFFFFD23F);
+const kIncome = Color(0xFF1E8E4E);
+const kDanger = Color(0xFFD7263D);
 
-/// Success feedback: green bar pinned near the top. Errors keep the theme's
+/// Deeper red for large fills that carry cream text (≥4.5:1).
+const kDangerDeep = Color(0xFFC81E36);
+const kSuccess = Color(0xFF2FBF71);
+const kBar = Color(0xFF111111);
+const kDraft = Color(0xFF4C8DFF);
+// Legacy names kept so call sites in screens still compile.
+const kCyan = kInk;
+const kGreen = kIncome;
+const kViolet = kMuted;
+const kMint = kIncome;
+const kAmber = Color(0xFF8A5E00);
+
+/// Outline + hard offset shadow, the world's only depth cue.
+const kBorder = 3.0;
+const kShadowOffset = 5.0;
+
+BoxDecoration blockDecoration(
+  Color color,
+  BuildContext context, {
+  bool shadow = true,
+}) => BoxDecoration(
+  color: color,
+  border: Border.all(color: kInk, width: kBorder),
+  boxShadow: shadow
+      ? [
+          BoxShadow(
+            color: kInk,
+            offset: const Offset(kShadowOffset, kShadowOffset),
+            blurRadius: 0,
+          ),
+        ]
+      : null,
+);
+
+/// Line colour for the current theme: black on the cream ground, cream on the
+/// dark ground. Coloured blocks keep their own fill in both themes and always
+/// take a black outline.
+Color outline(BuildContext context) => Theme.of(context).colorScheme.onSurface;
+
+/// Text colour on the cream ground (or its dark equivalent).
+Color groundText(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface;
+
+/// Block fill that reads as "plain" in the current theme.
+Color paper(BuildContext context) => Theme.of(context).colorScheme.surface;
+
+/// Secondary text on the plain ground.
+Color muted(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurfaceVariant;
+
+/// A solid colour block with a black outline and a hard offset shadow.
+class Block extends StatelessWidget {
+  const Block({
+    super.key,
+    required this.child,
+    this.color = kPaper,
+    this.padding = const EdgeInsets.all(16),
+    this.shadow = true,
+  });
+
+  final Widget child;
+  final Color color;
+  final EdgeInsetsGeometry padding;
+  final bool shadow;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: padding,
+    decoration: blockDecoration(color, context),
+    child: child,
+  );
+}
+
+/// Success feedback: green block pinned near the top. Errors keep the theme's
 /// normal bottom placement so success vs failure is instantly readable.
 void showSuccessSnack(BuildContext context, String message) {
-  final size = MediaQuery.sizeOf(context);
+  // Measure the Scaffold that will host the bar, not the screen: inside
+  // HomeShell the Scaffold is full-height but reserves its nav bar + FAB, and
+  // it rejects a floating bar that would overlap them.
+  final scaffold = context.findAncestorStateOfType<ScaffoldState>();
+  final hostHeight =
+      scaffold?.context.size?.height ?? MediaQuery.sizeOf(context).height;
   final topPad = MediaQuery.paddingOf(context).top;
+  final reserved =
+      (scaffold?.widget.floatingActionButton != null ? 88.0 : 0.0) +
+      (scaffold?.widget.bottomNavigationBar != null ? 96.0 : 0.0);
+  final lift = math.max(0.0, hostHeight - topPad - 100.0 - reserved);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
         backgroundColor: kSuccess,
-        elevation: 6,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: const BorderSide(color: kInk, width: kBorder),
+        ),
         duration: const Duration(seconds: 2),
-        margin: EdgeInsets.fromLTRB(16, 0, 16, size.height - topPad - 100),
+        margin: EdgeInsets.fromLTRB(16, 0, 16, lift),
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+            const Icon(Icons.check_circle_rounded, color: kInk, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  color: kInk,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -46,68 +134,17 @@ void showSuccessSnack(BuildContext context, String message) {
     );
 }
 
-/// Deep tinted base + slow aurora glows. Fixed, sits behind every screen.
-class AuroraBackground extends StatelessWidget {
-  const AuroraBackground({super.key});
-
-  @override
-  Widget build(BuildContext context) => RepaintBoundary(
-        child: IgnorePointer(
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF121214), Color(0xFF0A0A0B), Color(0xFF0D0D0F)],
-              ),
-            ),
-            child: Stack(
-              children: const [
-                Positioned(top: -130, left: -110, child: _Glow(Colors.white, 360, 0.07)),
-                Positioned(top: 40, right: -140, child: _Glow(kViolet, 340, 0.06)),
-                Positioned(bottom: -140, left: -80, child: _Glow(kMint, 340, 0.04)),
-              ],
-            ),
-          ),
-        ),
-      );
-}
-
-class _Glow extends StatelessWidget {
-  const _Glow(this.color, this.size, this.opacity);
-
-  final Color color;
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              color.withValues(alpha: opacity),
-              color.withValues(alpha: opacity * 0.35),
-              color.withValues(alpha: 0),
-            ],
-            stops: const [0, 0.45, 1],
-          ),
-        ),
-      );
-}
-
-/// Liquid-glass panel: blurred backdrop, inner light border, tinted gradient.
+/// Legacy sheet: now a bordered cream block without shadow (nested blocks
+/// would fight), used where screens group a few lines together.
 class SurfaceCard extends StatelessWidget {
   const SurfaceCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
-    this.radius = 22,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 0,
     this.tint,
     this.blurred = false,
-    this.blur = 10,
+    this.blur = 0,
   });
 
   final Widget child;
@@ -118,59 +155,211 @@ class SurfaceCard extends StatelessWidget {
   final double blur;
 
   @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: padding,
+    decoration: BoxDecoration(
+      color: tint ?? paper(context),
+      border: Border.all(color: outline(context), width: kBorder),
+    ),
+    child: child,
+  );
+}
+
+/// Screen ground: flat cream, edge to edge.
+class ReceiptPaper extends StatelessWidget {
+  const ReceiptPaper({super.key, required this.child, this.footer});
+
+  final Widget child;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) =>
+      ColoredBox(color: paper(context), child: child);
+}
+
+/// Divider: a solid black rule.
+class ReceiptRule extends StatelessWidget {
+  const ReceiptRule({
+    super.key,
+    this.padding = const EdgeInsets.symmetric(vertical: 12),
+  });
+
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: padding,
+    child: Container(height: 2, color: outline(context)),
+  );
+}
+
+/// One row: label and optional sub-line on the left, amount right. Expenses
+/// print red with a minus, income green with a plus, so the sign never relies
+/// on colour alone.
+class ReceiptLine extends StatelessWidget {
+  const ReceiptLine({
+    super.key,
+    required this.label,
+    required this.amount,
+    this.sub,
+    this.highlight = false,
+    this.income = false,
+    this.negative = true,
+    this.labelColor,
+    this.onTap,
+  });
+
+  final String label;
+  final String amount;
+  final String? sub;
+  final bool highlight;
+  final bool income;
+  final bool negative;
+  final Color? labelColor;
+  final VoidCallback? onTap;
+
+  @override
   Widget build(BuildContext context) {
-    final shape = BorderRadius.circular(radius);
-    // Default: frosted gradient (GPU murah). Blur asli hanya dipakai kalau
-    // blurred = true, dan itu pun cuma untuk satu kartu hero.
-    final panel = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        borderRadius: shape,
-        color: Color(0xFF1C1C1E).withValues(alpha: blurred ? 0.55 : 0.92),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.09),
-            (tint ?? Colors.white).withValues(alpha: 0.02),
-          ],
-        ),
-      ),
-      child: child,
-    );
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: shape,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.30),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
+    final sign = income ? '+' : (negative ? '−' : '');
+    final ink = highlight ? kInk : groundText(context);
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    height: 1.25,
+                    color: labelColor ?? ink,
+                  ),
+                ),
+                if (sub != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    sub!,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: highlight ? kInk : muted(context),
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            '$sign$amount',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: highlight
+                  ? kInk
+                  : (income ? kIncome : (negative ? kDanger : ink)),
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: shape,
-        child: blurred
-            ? RepaintBoundary(
-                child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                  child: panel,
-                ),
-              )
-            : panel,
+    );
+    final boxed = highlight ? ColoredBox(color: kDraft, child: row) : row;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: outline(context), width: 2)),
+        ),
+        child: boxed,
       ),
     );
   }
 }
 
-class GradientButton extends StatefulWidget {
+/// Screen header: wordmark on a black block, optional status line beside it.
+class ReceiptHead extends StatelessWidget {
+  const ReceiptHead({super.key, required this.title, this.sub});
+
+  final String title;
+  final String? sub;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 14, bottom: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          color: outline(context),
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              color: paper(context),
+              height: 1.1,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: sub == null
+              ? const SizedBox.shrink()
+              : Text(
+                  sub!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: groundText(context),
+                    height: 1.3,
+                  ),
+                ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Footer: black block with the privacy line in cream.
+class ReceiptFoot extends StatelessWidget {
+  const ReceiptFoot(this.caption, {super.key});
+
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    color: outline(context),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    child: Text(
+      caption,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.8,
+        color: paper(context),
+      ),
+    ),
+  );
+}
+
+/// Primary action: yellow block, black outline, hard shadow.
+class GradientButton extends StatelessWidget {
   const GradientButton({
     super.key,
     required this.onPressed,
     required this.child,
-    this.height = 52,
+    this.height = 56,
   });
 
   final VoidCallback? onPressed;
@@ -178,53 +367,32 @@ class GradientButton extends StatefulWidget {
   final double height;
 
   @override
-  State<GradientButton> createState() => _GradientButtonState();
-}
-
-class _GradientButtonState extends State<GradientButton> {
-  bool _pressed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = widget.onPressed != null;
-    return AnimatedScale(
-      scale: _pressed ? 0.98 : 1,
-      duration: const Duration(milliseconds: 120),
-      child: Opacity(
-        opacity: enabled ? 1 : 0.45,
-        child: Container(
-          height: widget.height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(colors: [Color(0xFFFFFFFF), Color(0xFFDCDCE0)]),
-            boxShadow: [
-              BoxShadow(color: Colors.white.withValues(alpha: 0.12), blurRadius: 24, offset: const Offset(0, 8)),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: enabled ? widget.onPressed : null,
-              onHighlightChanged: (v) => setState(() => _pressed = v),
-              child: Center(
-                child: DefaultTextStyle(
-                  style: const TextStyle(
-                    color: kPaper,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                  ),
-                  child: widget.child,
-                ),
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) => Padding(
+    // Room for the shadow so it is not clipped by the parent.
+    padding: const EdgeInsets.only(right: kShadowOffset, bottom: kShadowOffset),
+    child: SizedBox(
+      width: double.infinity,
+      height: height,
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: kHighlight,
+          foregroundColor: kInk,
+          disabledBackgroundColor: paper(context),
+          disabledForegroundColor: Theme.of(
+            context,
+          ).colorScheme.onSurfaceVariant,
+          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+          side: const BorderSide(color: kInk, width: kBorder),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
+        child: child,
       ),
-    );
-  }
+    ),
+  );
 }
 
+/// Filter chip: cream until selected, then yellow. Always outlined.
 class GlassChip extends StatelessWidget {
   const GlassChip({
     super.key,
@@ -238,61 +406,50 @@ class GlassChip extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(
-          color: selected ? Colors.white.withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.12),
-        ),
-        gradient: LinearGradient(
-          colors: selected
-              ? [Colors.white.withValues(alpha: 1), const Color(0xFFDCDCE0).withValues(alpha: 1)]
-              : [Colors.white.withValues(alpha: 0.07), Colors.white.withValues(alpha: 0.03)],
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(99),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                color: selected ? kPaper : kMuted,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ChoiceChip(
+    label: Text(label),
+    selected: selected,
+    onSelected: (_) => onTap(),
+    showCheckmark: false,
+    labelStyle: TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      color: selected ? kInk : groundText(context),
+    ),
+    backgroundColor: paper(context),
+    selectedColor: kHighlight,
+    side: BorderSide(color: outline(context), width: 2),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+  );
 }
 
+/// Section label: black tab with cream text, like a labelled divider.
 class SectionLabel extends StatelessWidget {
-  const SectionLabel(this.text, {super.key});
+  const SectionLabel(this.text, {super.key, this.padTop = true});
 
   final String text;
+  final bool padTop;
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+    padding: EdgeInsets.only(top: padTop ? 20 : 0, bottom: 10),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        color: outline(context),
         child: Text(
           text.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 10.5,
-            letterSpacing: 1.5,
-            fontWeight: FontWeight.w700,
-            color: kMuted,
+          style: TextStyle(
+            fontSize: 11,
+            letterSpacing: 1.0,
+            fontWeight: FontWeight.w800,
+            color: paper(context),
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class EmptyState extends StatelessWidget {
@@ -309,31 +466,40 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: kCyan.withValues(alpha: 0.08),
-                border: Border.all(color: kCyan.withValues(alpha: 0.25)),
-              ),
-              child: Icon(icon, size: 26, color: kCyan),
-            ),
-            const SizedBox(height: 16),
-            Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: kInk)),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, height: 1.45, color: kMuted),
-            ),
-          ],
+    padding: const EdgeInsets.fromLTRB(24, 36, 24, 36),
+    child: Column(
+      children: [
+        Container(
+          width: 56,
+          height: 56,
+          decoration: blockDecoration(kHighlight, context),
+          child: Icon(icon, size: 28, color: kInk),
         ),
-      );
+        const SizedBox(height: 18),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: groundText(context),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 14,
+            height: 1.45,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
+/// Small outlined tag. Positive tags are yellow (myBCA source).
 class SourcePill extends StatelessWidget {
   const SourcePill(this.label, {super.key, this.positive = false});
 
@@ -342,21 +508,18 @@ class SourcePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(
-          color: positive ? kCyan.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.07),
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(
-            color: positive ? kCyan.withValues(alpha: 0.3) : Colors.white.withValues(alpha: 0.1),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: positive ? kCyan : kMuted,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: positive ? kHighlight : paper(context),
+      border: Border.all(color: outline(context), width: 2),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w800,
+        color: positive ? kInk : groundText(context),
+      ),
+    ),
+  );
 }

@@ -11,10 +11,30 @@ void main() {
 
   test('expense totals count every expense passed in, in category order', () {
     final txs = [
-      _tx(amount: 20000, type: TxType.expense, status: TxStatus.confirmed, category: 'Bisnis'),
-      _tx(amount: 5000, type: TxType.expense, status: TxStatus.confirmed, category: 'Bisnis'),
-      _tx(amount: 9000, type: TxType.expense, status: TxStatus.pendingReview, category: 'Belanja'),
-      _tx(amount: 100000, type: TxType.income, status: TxStatus.confirmed, category: 'Transfer'),
+      _tx(
+        amount: 20000,
+        type: TxType.expense,
+        status: TxStatus.confirmed,
+        category: 'Bisnis',
+      ),
+      _tx(
+        amount: 5000,
+        type: TxType.expense,
+        status: TxStatus.confirmed,
+        category: 'Bisnis',
+      ),
+      _tx(
+        amount: 9000,
+        type: TxType.expense,
+        status: TxStatus.pendingReview,
+        category: 'Belanja',
+      ),
+      _tx(
+        amount: 100000,
+        type: TxType.income,
+        status: TxStatus.confirmed,
+        category: 'Transfer',
+      ),
     ];
     expect(totalExpense(txs), 34000);
     expect(expenseByCategory(txs), {'Bisnis': 25000, 'Belanja': 9000});
@@ -48,15 +68,14 @@ Transaction _tx({
   required TxType type,
   required TxStatus status,
   required String category,
-}) =>
-    Transaction(
-      id: '$amount-$category',
-      amount: amount,
-      type: type,
-      category: category,
-      occurredAt: DateTime(2026, 12, 10),
-      source: TxSource.manual,
-      status: status,
-      confidence: 1,
-      createdAt: DateTime(2026, 12, 10),
-    );
+}) => Transaction(
+  id: '$amount-$category',
+  amount: amount,
+  type: type,
+  category: category,
+  occurredAt: DateTime(2026, 12, 10),
+  source: TxSource.manual,
+  status: status,
+  confidence: 1,
+  createdAt: DateTime(2026, 12, 10),
+);

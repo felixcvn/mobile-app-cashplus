@@ -54,10 +54,13 @@ class FakeAuthApi implements AuthApi {
 
   @override
   Stream<AuthUser?> authStateChanges() => Stream<AuthUser?>.multi((listener) {
-        listener.add(_current);
-        final sub = _changes.stream.listen(listener.add, onError: listener.addError);
-        listener.onCancel = sub.cancel;
-      });
+    listener.add(_current);
+    final sub = _changes.stream.listen(
+      listener.add,
+      onError: listener.addError,
+    );
+    listener.onCancel = sub.cancel;
+  });
 
   @override
   AuthUser? get currentUser => _current;
@@ -72,7 +75,11 @@ class FakeAuthApi implements AuthApi {
   }
 
   @override
-  Future<void> registerWithEmail(String email, String password, String name) async {
+  Future<void> registerWithEmail(
+    String email,
+    String password,
+    String name,
+  ) async {
     registerCalls++;
     lastEmail = email;
     lastPassword = password;
@@ -85,12 +92,14 @@ class FakeAuthApi implements AuthApi {
   Future<void> signInWithGoogle() async {
     googleCalls++;
     if (error != null) throw error!;
-    setUser(const AuthUser(
-      uid: 'uid-google',
-      email: 'google@example.com',
-      displayName: 'Google User',
-      isGoogle: true,
-    ));
+    setUser(
+      const AuthUser(
+        uid: 'uid-google',
+        email: 'google@example.com',
+        displayName: 'Google User',
+        isGoogle: true,
+      ),
+    );
   }
 
   @override
@@ -109,6 +118,7 @@ class FakeAuthApi implements AuthApi {
 
 class FakeCloudBackend implements CloudBackend {
   final Map<String, Map<String, Map<String, dynamic>>> data = {};
+  List<Bill>? bills;
   int fetchCalls = 0;
   int putCalls = 0;
   int putDocs = 0;
@@ -121,16 +131,32 @@ class FakeCloudBackend implements CloudBackend {
       data.putIfAbsent(uid, () => {});
 
   @override
+  Future<List<Bill>?> fetchBills(String uid) async {
+    if (failFetch) throw TimeoutException('offline');
+    return bills == null ? null : List<Bill>.of(bills!);
+  }
+
+  @override
+  Future<void> putBills(String uid, List<Bill> bills) async {
+    if (failPut) throw TimeoutException('offline');
+    this.bills = List<Bill>.of(bills);
+  }
+
+  @override
   Future<Map<String, Map<String, dynamic>>> fetchAll(String uid) async {
     fetchCalls++;
     if (failFetch) throw TimeoutException('offline');
     return {
-      for (final e in _bucket(uid).entries) e.key: Map<String, dynamic>.from(e.value),
+      for (final e in _bucket(uid).entries)
+        e.key: Map<String, dynamic>.from(e.value),
     };
   }
 
   @override
-  Future<void> putAll(String uid, Map<String, Map<String, dynamic>> docs) async {
+  Future<void> putAll(
+    String uid,
+    Map<String, Map<String, dynamic>> docs,
+  ) async {
     putCalls++;
     if (failPut) throw TimeoutException('offline');
     final bucket = _bucket(uid);
@@ -145,12 +171,14 @@ class FakeCloudBackend implements CloudBackend {
     deleteCalls++;
     if (failDelete) throw TimeoutException('offline');
     _bucket(uid).clear();
+    bills = null;
   }
 }
 
 class FakeLocalStore implements LocalSyncStore {
   List<Transaction> transactions = [];
   Map<String, DateTime> tombstones = {};
+  List<Bill> bills = [];
   String? owner;
   int applyCalls = 0;
   int clearTombstoneCalls = 0;
@@ -164,6 +192,7 @@ class FakeLocalStore implements LocalSyncStore {
     if (switched) {
       transactions = [];
       tombstones = {};
+      bills = [];
     }
     owner = uid;
     return switched;
@@ -171,9 +200,15 @@ class FakeLocalStore implements LocalSyncStore {
 
   @override
   Future<LocalSnapshot> snapshot() async => LocalSnapshot(
-        transactions: List<Transaction>.of(transactions),
-        tombstones: Map<String, DateTime>.of(tombstones),
-      );
+    transactions: List<Transaction>.of(transactions),
+    tombstones: Map<String, DateTime>.of(tombstones),
+    bills: List<Bill>.of(bills),
+  );
+
+  @override
+  Future<void> saveBills(List<Bill> bills) async {
+    this.bills = List<Bill>.of(bills);
+  }
 
   @override
   Future<void> apply(List<Transaction> txs, Map<String, DateTime> tombs) async {
@@ -195,6 +230,7 @@ class FakeLocalStore implements LocalSyncStore {
     signOutClears++;
     transactions = [];
     tombstones = {};
+    bills = [];
     owner = null;
   }
 
@@ -203,5 +239,6 @@ class FakeLocalStore implements LocalSyncStore {
     userDataClears++;
     transactions = [];
     tombstones = {};
+    bills = [];
   }
 }

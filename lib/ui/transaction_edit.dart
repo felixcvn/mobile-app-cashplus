@@ -43,9 +43,13 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     _amount = TextEditingController(
       text: base == null ? (draft?.amount?.toString() ?? '') : '${base.amount}',
     );
-    _merchant = TextEditingController(text: base?.merchant ?? draft?.merchant ?? '');
+    _merchant = TextEditingController(
+      text: base?.merchant ?? draft?.merchant ?? '',
+    );
     _type = base?.type ?? TxType.expense;
-    _category = normalizeCategory(base?.category ?? draft?.category ?? 'Lainnya');
+    _category = normalizeCategory(
+      base?.category ?? draft?.category ?? 'Lainnya',
+    );
     _occurredAt = base?.occurredAt ?? draft?.date ?? DateTime.now();
   }
 
@@ -72,7 +76,13 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     );
     if (time == null || !mounted) return;
     setState(() {
-      _occurredAt = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+      _occurredAt = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      );
     });
   }
 
@@ -105,7 +115,8 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     try {
       if (base == null) {
         await widget.repo.addManual(tx);
-      } else if (status == TxStatus.confirmed && base.status == TxStatus.pendingReview) {
+      } else if (status == TxStatus.confirmed &&
+          base.status == TxStatus.pendingReview) {
         await widget.repo.confirm(tx);
       } else {
         await widget.repo.save(tx);
@@ -114,7 +125,9 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
     }
   }
 
@@ -131,9 +144,15 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
               : 'Transaksi ini akan dihapus dari riwayat.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: kDanger, foregroundColor: Colors.white),
+            style: FilledButton.styleFrom(
+              backgroundColor: kDanger,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Hapus'),
           ),
@@ -154,131 +173,162 @@ class _TransactionEditScreenState extends State<TransactionEditScreen> {
     final base = _base;
     final isPending = base?.status == TxStatus.pendingReview;
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text(
           base == null
-              ? (widget.initialDraft == null ? 'Catat manual' : 'Catat dari struk')
+              ? (widget.initialDraft == null
+                    ? 'Catat manual'
+                    : 'Catat dari struk')
               : (isPending ? 'Edit draf' : 'Edit transaksi'),
         ),
       ),
-      body: Stack(
-        children: [
-          const Positioned.fill(child: AuroraBackground()),
-          SafeArea(
-            child: Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            if (base != null) ...[
+              Wrap(
+                spacing: 8,
                 children: [
-                  if (base != null) ...[
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        SourcePill(base.sourceLabel, positive: base.source == TxSource.mybcaNotification),
-                        if (base.sourceCategory != null) SourcePill('myBCA: ${base.sourceCategory}'),
-                      ],
+                  SourcePill(
+                    base.sourceLabel,
+                    positive: base.source == TxSource.mybcaNotification,
+                  ),
+                  if (base.sourceCategory != null)
+                    SourcePill('myBCA: ${base.sourceCategory}'),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
+            SegmentedButton<TxType>(
+              segments: const [
+                ButtonSegment(
+                  value: TxType.expense,
+                  label: Text('Pengeluaran'),
+                ),
+                ButtonSegment(value: TxType.income, label: Text('Pemasukan')),
+              ],
+              selected: {_type},
+              onSelectionChanged: (s) => setState(() => _type = s.first),
+            ),
+            const SizedBox(height: 20),
+            SurfaceCard(
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: _amount,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: groundText(context),
                     ),
-                    const SizedBox(height: 16),
-                  ],
-                  SegmentedButton<TxType>(
-                    segments: const [
-                      ButtonSegment(value: TxType.expense, label: Text('Pengeluaran')),
-                      ButtonSegment(value: TxType.income, label: Text('Pemasukan')),
+                    decoration: const InputDecoration(
+                      labelText: 'Nominal',
+                      prefixText: 'Rp ',
+                      hintText: '20000',
+                    ),
+                    validator: (v) {
+                      final n = int.tryParse(v ?? '');
+                      if (n == null || n <= 0)
+                        return 'Masukkan nominal lebih dari 0';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    value: kCategories.contains(_category)
+                        ? _category
+                        : 'Lainnya',
+                    dropdownColor: paper(context),
+                    decoration: const InputDecoration(labelText: 'Kategori'),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: groundText(context),
+                    ),
+                    items: [
+                      for (final c in kCategories)
+                        DropdownMenuItem(value: c, child: Text(c)),
                     ],
-                    selected: {_type},
-                    onSelectionChanged: (s) => setState(() => _type = s.first),
+                    onChanged: (v) =>
+                        setState(() => _category = v ?? 'Lainnya'),
                   ),
-                  const SizedBox(height: 20),
-                  SurfaceCard(
-                    child: Column(
-                      children: [
-                        TextFormField(
-                          controller: _amount,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: kInk),
-                          decoration: const InputDecoration(
-                            labelText: 'Nominal',
-                            prefixText: 'Rp ',
-                            hintText: '20000',
-                          ),
-                          validator: (v) {
-                            final n = int.tryParse(v ?? '');
-                            if (n == null || n <= 0) return 'Masukkan nominal lebih dari 0';
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        DropdownButtonFormField<String>(
-                          value: kCategories.contains(_category) ? _category : 'Lainnya',
-                          dropdownColor: const Color(0xFF1C1C1E),
-                          decoration: const InputDecoration(labelText: 'Kategori'),
-                          items: [
-                            for (final c in kCategories)
-                              DropdownMenuItem(value: c, child: Text(c)),
-                          ],
-                          onChanged: (v) => setState(() => _category = v ?? 'Lainnya'),
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: _merchant,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'Merchant (opsional)',
-                            hintText: 'Kosongkan jika tidak tersedia',
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        InkWell(
-                          onTap: _pickDateTime,
-                          borderRadius: BorderRadius.circular(14),
-                          child: InputDecorator(
-                            decoration: const InputDecoration(labelText: 'Waktu transaksi'),
-                            child: Row(
-                              children: [
-                                const Icon(Icons.event_outlined, size: 18, color: kMuted),
-                                const SizedBox(width: 8),
-                                Text('${formatDate(_occurredAt)} · ${formatTime(_occurredAt)}'),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _merchant,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      labelText: 'Merchant (opsional)',
+                      hintText: 'Kosongkan jika tidak tersedia',
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  if (isPending) ...[
-                    OutlinedButton(
-                      onPressed: _saving ? null : () => _save(),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                      child: const Text('Simpan draf'),
+                  const SizedBox(height: 14),
+                  InkWell(
+                    onTap: _pickDateTime,
+                    child: InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: 'Waktu transaksi',
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.event_outlined, size: 18),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${formatDate(_occurredAt)} · ${formatTime(_occurredAt)}',
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    GradientButton(
-                      onPressed: _saving ? null : () => _save(confirm: true),
-                      child: const Text('Simpan & konfirmasi'),
-                    ),
-                  ] else
-                    GradientButton(
-                      onPressed: _saving ? null : () => _save(),
-                      child: Text(base == null ? 'Simpan transaksi' : 'Simpan perubahan'),
-                    ),
-                  if (base != null) ...[
-                    const SizedBox(height: 16),
-                    TextButton.icon(
-                      onPressed: _saving ? null : _delete,
-                      style: TextButton.styleFrom(foregroundColor: kDanger),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Hapus transaksi'),
-                    ),
-                  ],
+                  ),
                 ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 24),
+            if (isPending) ...[
+              OutlinedButton(
+                onPressed: _saving ? null : () => _save(),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                child: const Text(
+                  'Simpan draf',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(height: 10),
+              GradientButton(
+                onPressed: _saving ? null : () => _save(confirm: true),
+                child: const Text('Simpan & konfirmasi'),
+              ),
+            ] else
+              GradientButton(
+                onPressed: _saving ? null : () => _save(),
+                child: Text(
+                  base == null ? 'Simpan transaksi' : 'Simpan perubahan',
+                ),
+              ),
+            if (base != null) ...[
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _delete,
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: paper(context),
+                  foregroundColor: kDanger,
+                  side: const BorderSide(color: kInk, width: 2),
+                ),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text(
+                  'Hapus transaksi',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

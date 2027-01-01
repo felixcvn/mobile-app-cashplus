@@ -14,6 +14,7 @@ object TransactionStore {
 
     private const val FILE = "rapicash_store"
     private const val KEY_TX = "transactions"
+    private const val KEY_BILLS = "bills"
     private const val KEY_TOMBSTONES = "tombstones"
     private const val KEY_OWNER = "owner_uid"
     private const val KEY_ONBOARDED = "onboarded"
@@ -162,9 +163,16 @@ object TransactionStore {
         if (current == uid) return false
         val switched = current != null
         val editor = p.edit()
-        if (switched) editor.remove(KEY_TX).remove(KEY_TOMBSTONES)
+        if (switched) editor.remove(KEY_TX).remove(KEY_TOMBSTONES).remove(KEY_BILLS)
         editor.putString(KEY_OWNER, uid).apply()
         return switched
+    }
+
+    /** One JSON document holding every tracked installment bill. */
+    fun bills(context: Context): String? = prefs(context).getString(KEY_BILLS, null)
+
+    fun saveBills(context: Context, json: String) {
+        prefs(context).edit().putString(KEY_BILLS, json).apply()
     }
 
     @Synchronized
@@ -181,7 +189,7 @@ object TransactionStore {
     /** Clears the synced ledger but keeps onboarding/owner flags. */
     @Synchronized
     fun clearUserData(context: Context) {
-        prefs(context).edit().remove(KEY_TX).remove(KEY_TOMBSTONES).apply()
+        prefs(context).edit().remove(KEY_TX).remove(KEY_TOMBSTONES).remove(KEY_BILLS).apply()
     }
 
     /** Settings → wipe everything: ledger, drafts, owner, flags. */

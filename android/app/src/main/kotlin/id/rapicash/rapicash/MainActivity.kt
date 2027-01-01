@@ -49,6 +49,11 @@ class MainActivity : FlutterActivity() {
                         }
                         result.success(null)
                     }
+                    "listBills" -> result.success(TransactionStore.bills(applicationContext) ?: "[]")
+                    "saveBills" -> {
+                        TransactionStore.saveBills(applicationContext, call.argument<String>("json") ?: "[]")
+                        result.success(null)
+                    }
                     "listTransactions" -> result.success(
                         Transaction.encodeList(TransactionStore.all(applicationContext))
                     )

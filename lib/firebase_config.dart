@@ -19,20 +19,25 @@ class FirebaseConfig {
 
   /// Web client ID (OAuth 2.0) dari Google Cloud Console / Firebase Auth.
   /// Wajib agar tombol "Lanjutkan dengan Google" mendapat idToken.
-  static const googleWebClientId = '65731832158-jj79vq5hq8cqsuheokk58k18r1n30hb3.apps.googleusercontent.com';
+  static const googleWebClientId =
+      '65731832158-jj79vq5hq8cqsuheokk58k18r1n30hb3.apps.googleusercontent.com';
 
   static bool _filled(String v) => v.isNotEmpty && !v.startsWith('PASTE_');
 
   static bool get isConfigured =>
-      _filled(apiKey) && _filled(appId) && _filled(messagingSenderId) && _filled(projectId);
+      _filled(apiKey) &&
+      _filled(appId) &&
+      _filled(messagingSenderId) &&
+      _filled(projectId);
 
-  static bool get googleConfigured => isConfigured && _filled(googleWebClientId);
+  static bool get googleConfigured =>
+      isConfigured && _filled(googleWebClientId);
 
   static FirebaseOptions get options => FirebaseOptions(
-        apiKey: apiKey,
-        appId: appId,
-        messagingSenderId: messagingSenderId,
-        projectId: projectId,
-        storageBucket: _filled(storageBucket) ? storageBucket : null,
-      );
+    apiKey: apiKey,
+    appId: appId,
+    messagingSenderId: messagingSenderId,
+    projectId: projectId,
+    storageBucket: _filled(storageBucket) ? storageBucket : null,
+  );
 }

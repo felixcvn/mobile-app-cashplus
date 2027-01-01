@@ -40,12 +40,14 @@ class NativeApi {
       _channel.invokeMethod('requestPostNotifications');
 
   static Future<List<Transaction>> listTransactions() async =>
-      decodeTransactions(await _channel.invokeMethod<String>('listTransactions') ?? '[]');
+      decodeTransactions(
+        await _channel.invokeMethod<String>('listTransactions') ?? '[]',
+      );
 
   static Future<void> update(Transaction tx) => _channel.invokeMethod(
-        'updateTransaction',
-        {'json': jsonEncode(tx.toJson())},
-      );
+    'updateTransaction',
+    {'json': jsonEncode(tx.toJson())},
+  );
 
   static Future<void> dismiss(String id) =>
       _channel.invokeMethod('dismissTransaction', {'id': id});
@@ -60,7 +62,10 @@ class NativeApi {
     final j = jsonDecode(raw) as Map<String, dynamic>;
     return {
       for (final e in j.entries)
-        e.key: DateTime.fromMillisecondsSinceEpoch((e.value as num).toInt(), isUtc: true),
+        e.key: DateTime.fromMillisecondsSinceEpoch(
+          (e.value as num).toInt(),
+          isUtc: true,
+        ),
     };
   }
 
@@ -68,14 +73,13 @@ class NativeApi {
   static Future<void> applySync(
     List<Transaction> transactions,
     Map<String, DateTime> tombstones,
-  ) =>
-      _channel.invokeMethod('applySync', {
-        'transactions': jsonEncode(transactions.map((t) => t.toJson()).toList()),
-        'tombstones': jsonEncode({
-          for (final e in tombstones.entries)
-            e.key: e.value.toUtc().millisecondsSinceEpoch,
-        }),
-      });
+  ) => _channel.invokeMethod('applySync', {
+    'transactions': jsonEncode(transactions.map((t) => t.toJson()).toList()),
+    'tombstones': jsonEncode({
+      for (final e in tombstones.entries)
+        e.key: e.value.toUtc().millisecondsSinceEpoch,
+    }),
+  });
 
   static Future<void> clearTombstones(Set<String> ids) =>
       _channel.invokeMethod('clearTombstones', {'ids': ids.toList()});
@@ -84,13 +88,21 @@ class NativeApi {
   static Future<bool> ensureOwner(String uid) async =>
       await _channel.invokeMethod<bool>('ensureOwner', {'uid': uid}) ?? false;
 
-  static Future<void> clearForSignOut() => _channel.invokeMethod('clearForSignOut');
+  static Future<void> clearForSignOut() =>
+      _channel.invokeMethod('clearForSignOut');
 
   static Future<void> deleteAllData() => _channel.invokeMethod('deleteAllData');
+
+  static Future<List<Bill>> listBills() async =>
+      decodeBills(await _channel.invokeMethod<String>('listBills'));
+
+  static Future<void> saveBills(List<Bill> bills) =>
+      _channel.invokeMethod('saveBills', {'json': encodeBills(bills)});
 }
 
 class AppRepository extends ChangeNotifier {
   List<Transaction> transactions = const [];
+  List<Bill> bills = const [];
   bool loading = true;
   bool enabled = false;
   bool onboarded = false;
@@ -99,15 +111,13 @@ class AppRepository extends ChangeNotifier {
   /// Fired after a local mutation (or native draft insert) so cloud sync can push it.
   VoidCallback? onLocalChange;
 
-  List<Transaction> get pending => transactions
-      .where((t) => t.status == TxStatus.pendingReview)
-      .toList()
-    ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+  List<Transaction> get pending =>
+      transactions.where((t) => t.status == TxStatus.pendingReview).toList()
+        ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
 
-  List<Transaction> get confirmed => transactions
-      .where((t) => t.status == TxStatus.confirmed)
-      .toList()
-    ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+  List<Transaction> get confirmed =>
+      transactions.where((t) => t.status == TxStatus.confirmed).toList()
+        ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
 
   AppRepository() {
     if (NativeApi.supported) {
@@ -122,14 +132,17 @@ class AppRepository extends ChangeNotifier {
   Future<void> refresh() async {
     if (!NativeApi.supported) {
       loading = false;
-      error = 'Cash+ hanya berjalan di Android. Jalankan di emulator/perangkat Android.';
+      error =
+          'Cash+ hanya berjalan di Android. Jalankan di emulator/perangkat Android.';
       notifyListeners();
       return;
     }
     try {
       final status = await NativeApi.status();
       final txs = await NativeApi.listTransactions();
+      final bills = await NativeApi.listBills();
       transactions = txs;
+      this.bills = bills;
       enabled = status.enabled;
       onboarded = status.onboarded;
       error = null;
@@ -169,6 +182,14 @@ class AppRepository extends ChangeNotifier {
   Future<void> addManual(Transaction tx) async {
     await NativeApi.update(tx);
     await _mutated();
+  }
+
+  /// Saves the whole bill list, then lets cloud sync pick it up.
+  Future<void> saveBills(List<Bill> bills) async {
+    await NativeApi.saveBills(bills);
+    this.bills = bills;
+    notifyListeners();
+    onLocalChange?.call();
   }
 
   Future<void> dismiss(Transaction tx) async {

@@ -6,13 +6,16 @@ import 'package:rapicash/sync.dart';
 
 import 'fakes.dart';
 
-Map<String, dynamic> remoteAlive(Transaction tx) => {...tx.toJson(), 'deleted': false};
+Map<String, dynamic> remoteAlive(Transaction tx) => {
+  ...tx.toJson(),
+  'deleted': false,
+};
 
 Map<String, dynamic> remoteDeleted(String id, DateTime at) => {
-      'id': id,
-      'deleted': true,
-      'updatedAt': at.toUtc().toIso8601String(),
-    };
+  'id': id,
+  'deleted': true,
+  'updatedAt': at.toUtc().toIso8601String(),
+};
 
 Set<String> idsOf(Iterable<Transaction> txs) => txs.map((t) => t.id).toSet();
 
@@ -80,19 +83,22 @@ void main() {
       expect(plan.downloaded, 1);
     });
 
-    test('local delete pushes a tombstone instead of hard-deleting the cloud doc', () {
-      final plan = planSync(
-        local: const [],
-        tombstones: {'d1': t1},
-        remote: const {},
-        now: t2,
-      );
+    test(
+      'local delete pushes a tombstone instead of hard-deleting the cloud doc',
+      () {
+        final plan = planSync(
+          local: const [],
+          tombstones: {'d1': t1},
+          remote: const {},
+          now: t2,
+        );
 
-      expect(plan.transactions, isEmpty);
-      expect(plan.tombstones['d1'], t1);
-      expect(plan.upserts['d1']!['deleted'], true);
-      expect(plan.clearTombstones, contains('d1'));
-    });
+        expect(plan.transactions, isEmpty);
+        expect(plan.tombstones['d1'], t1);
+        expect(plan.upserts['d1']!['deleted'], true);
+        expect(plan.clearTombstones, contains('d1'));
+      },
+    );
 
     test('remote tombstone deletes local copy on another phone', () {
       final localTx = makeTx(id: 'd1', updatedAt: t0);
@@ -173,7 +179,12 @@ void main() {
       await auth.initialized;
       cloud = FakeCloudBackend();
       local = FakeLocalStore();
-      sync = SyncController(repo: repo, auth: auth, backend: cloud, local: local);
+      sync = SyncController(
+        repo: repo,
+        auth: auth,
+        backend: cloud,
+        local: local,
+      );
       addTearDown(() {
         sync.dispose();
         auth.dispose();
@@ -182,7 +193,9 @@ void main() {
     }
 
     test('first sync claims owner, pushes local and pulls remote', () async {
-      await setUpSync(user: const AuthUser(uid: 'u1', email: 'u1@example.com'));
+      await setUpSync(
+        user: const AuthUser(uid: 'u1', email: 'u1@example.com'),
+      );
       local.transactions = [makeTx(id: 'local', updatedAt: t0)];
       cloud.data['u1'] = {
         'remote': remoteAlive(makeTx(id: 'remote', updatedAt: t1)),
@@ -198,25 +211,32 @@ void main() {
       expect(cloud.data['u1']!['local']!['deleted'], false);
     });
 
-    test('account switch wipes previous account cache and never uploads it', () async {
-      await setUpSync(user: const AuthUser(uid: 'new', email: 'new@example.com'));
-      local.owner = 'old';
-      local.transactions = [makeTx(id: 'old-secret', updatedAt: t0)];
-      cloud.data['new'] = {
-        'new-tx': remoteAlive(makeTx(id: 'new-tx', updatedAt: t1)),
-      };
+    test(
+      'account switch wipes previous account cache and never uploads it',
+      () async {
+        await setUpSync(
+          user: const AuthUser(uid: 'new', email: 'new@example.com'),
+        );
+        local.owner = 'old';
+        local.transactions = [makeTx(id: 'old-secret', updatedAt: t0)];
+        cloud.data['new'] = {
+          'new-tx': remoteAlive(makeTx(id: 'new-tx', updatedAt: t1)),
+        };
 
-      await sync.syncNow();
+        await sync.syncNow();
 
-      expect(local.owner, 'new');
-      expect(idsOf(local.transactions), {'new-tx'});
-      expect(cloud.data.containsKey('old'), isFalse);
-      expect(cloud.data['new']!.containsKey('old-secret'), isFalse);
-      expect(cloud.putCalls, 0);
-    });
+        expect(local.owner, 'new');
+        expect(idsOf(local.transactions), {'new-tx'});
+        expect(cloud.data.containsKey('old'), isFalse);
+        expect(cloud.data['new']!.containsKey('old-secret'), isFalse);
+        expect(cloud.putCalls, 0);
+      },
+    );
 
     test('offline sync keeps local changes and exposes an error', () async {
-      await setUpSync(user: const AuthUser(uid: 'u1', email: 'u1@example.com'));
+      await setUpSync(
+        user: const AuthUser(uid: 'u1', email: 'u1@example.com'),
+      );
       local.transactions = [makeTx(id: 'l1', updatedAt: t0)];
       cloud.failFetch = true;
 
@@ -235,7 +255,9 @@ void main() {
     });
 
     test('failed push keeps the tombstone so deletion retries later', () async {
-      await setUpSync(user: const AuthUser(uid: 'u1', email: 'u1@example.com'));
+      await setUpSync(
+        user: const AuthUser(uid: 'u1', email: 'u1@example.com'),
+      );
       local.owner = 'u1';
       local.tombstones = {'d1': t1};
       cloud.data['u1'] = {'d1': remoteAlive(makeTx(id: 'd1', updatedAt: t0))};
@@ -256,29 +278,36 @@ void main() {
       expect(idsOf(local.transactions), isEmpty);
     });
 
-    test('deleteAllData clears cloud and local but keeps account owner', () async {
-      await setUpSync(user: const AuthUser(uid: 'u1', email: 'u1@example.com'));
-      local.owner = 'u1';
-      local.transactions = [makeTx(id: 'x', updatedAt: t0)];
-      cloud.data['u1'] = {'x': remoteAlive(makeTx(id: 'x', updatedAt: t0))};
+    test(
+      'deleteAllData clears cloud and local but keeps account owner',
+      () async {
+        await setUpSync(
+          user: const AuthUser(uid: 'u1', email: 'u1@example.com'),
+        );
+        local.owner = 'u1';
+        local.transactions = [makeTx(id: 'x', updatedAt: t0)];
+        cloud.data['u1'] = {'x': remoteAlive(makeTx(id: 'x', updatedAt: t0))};
 
-      cloud.failDelete = true;
-      await expectLater(sync.deleteAllData(), throwsA(isA<SyncFailure>()));
-      expect(local.transactions, hasLength(1));
-      expect(sync.status, SyncStatus.failed);
+        cloud.failDelete = true;
+        await expectLater(sync.deleteAllData(), throwsA(isA<SyncFailure>()));
+        expect(local.transactions, hasLength(1));
+        expect(sync.status, SyncStatus.failed);
 
-      cloud.failDelete = false;
-      await sync.deleteAllData();
+        cloud.failDelete = false;
+        await sync.deleteAllData();
 
-      expect(cloud.data['u1'], isEmpty);
-      expect(local.transactions, isEmpty);
-      expect(local.tombstones, isEmpty);
-      expect(local.owner, 'u1');
-      expect(sync.status, SyncStatus.synced);
-    });
+        expect(cloud.data['u1'], isEmpty);
+        expect(local.transactions, isEmpty);
+        expect(local.tombstones, isEmpty);
+        expect(local.owner, 'u1');
+        expect(sync.status, SyncStatus.synced);
+      },
+    );
 
     test('clearLocalForSignOut clears cache and owner', () async {
-      await setUpSync(user: const AuthUser(uid: 'u1', email: 'u1@example.com'));
+      await setUpSync(
+        user: const AuthUser(uid: 'u1', email: 'u1@example.com'),
+      );
       local.owner = 'u1';
       local.transactions = [makeTx(id: 'x', updatedAt: t0)];
       local.tombstones = {'y': t1};

@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart' show CollectionReference, FirebaseFirestore;
+import 'package:cloud_firestore/cloud_firestore.dart'
+    show CollectionReference, FirebaseFirestore;
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter/foundation.dart';
 
@@ -9,9 +10,23 @@ import 'models.dart';
 import 'native.dart';
 
 class LocalSnapshot {
-  const LocalSnapshot({required this.transactions, required this.tombstones});
+  const LocalSnapshot({
+    required this.transactions,
+    required this.tombstones,
+    this.bills = const [],
+  });
   final List<Transaction> transactions;
   final Map<String, DateTime> tombstones;
+  final List<Bill> bills;
+}
+
+/// Whole-document LWW for the single `bills` doc: newest `updatedAt` wins.
+List<Bill> mergeBills(List<Bill> local, List<Bill> remote) {
+  DateTime newest(List<Bill> bills) => bills.fold(
+    DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    (m, b) => b.updatedAt.isAfter(m) ? b.updatedAt : m,
+  );
+  return newest(remote).isAfter(newest(local)) ? remote : local;
 }
 
 class SyncPlan {
@@ -49,10 +64,10 @@ class _Remote {
 }
 
 Map<String, dynamic> _tombstoneDoc(String id, DateTime at) => {
-      'id': id,
-      'deleted': true,
-      'updatedAt': at.toUtc().toIso8601String(),
-    };
+  'id': id,
+  'deleted': true,
+  'updatedAt': at.toUtc().toIso8601String(),
+};
 
 DateTime? _parseTime(dynamic value) =>
     value is String ? DateTime.tryParse(value)?.toUtc() : null;
@@ -184,6 +199,10 @@ abstract class CloudBackend {
   Future<Map<String, Map<String, dynamic>>> fetchAll(String uid);
   Future<void> putAll(String uid, Map<String, Map<String, dynamic>> docs);
   Future<void> deleteAll(String uid);
+
+  /// Remote bill list, or null when the account has none yet.
+  Future<List<Bill>?> fetchBills(String uid);
+  Future<void> putBills(String uid, List<Bill> bills);
 }
 
 class FirestoreBackend implements CloudBackend {
@@ -201,7 +220,10 @@ class FirestoreBackend implements CloudBackend {
   }
 
   @override
-  Future<void> putAll(String uid, Map<String, Map<String, dynamic>> docs) async {
+  Future<void> putAll(
+    String uid,
+    Map<String, Map<String, dynamic>> docs,
+  ) async {
     final entries = docs.entries.toList();
     // Firestore batches are capped at 500 writes.
     for (var i = 0; i < entries.length; i += 400) {
@@ -224,16 +246,46 @@ class FirestoreBackend implements CloudBackend {
       }
       await batch.commit();
     }
+    await _db
+        .collection('users')
+        .doc(uid)
+        .collection('bills')
+        .doc('doc')
+        .delete();
   }
+
+  @override
+  Future<List<Bill>?> fetchBills(String uid) async {
+    final snap = await _db
+        .collection('users')
+        .doc(uid)
+        .collection('bills')
+        .doc('doc')
+        .get();
+    if (!snap.exists) return null;
+    return decodeBills(snap.data()?['json'] as String?);
+  }
+
+  @override
+  Future<void> putBills(String uid, List<Bill> bills) => _db
+      .collection('users')
+      .doc(uid)
+      .collection('bills')
+      .doc('doc')
+      .set({'json': encodeBills(bills)});
 }
 
 abstract class LocalSyncStore {
   Future<bool> ensureOwner(String uid);
   Future<LocalSnapshot> snapshot();
-  Future<void> apply(List<Transaction> transactions, Map<String, DateTime> tombstones);
+  Future<void> apply(
+    List<Transaction> transactions,
+    Map<String, DateTime> tombstones,
+  );
   Future<void> clearTombstones(Set<String> ids);
   Future<void> clearForSignOut();
   Future<void> clearUserData();
+  Future<void> saveBills(List<Bill> bills);
 }
 
 class NativeLocalSyncStore implements LocalSyncStore {
@@ -244,16 +296,23 @@ class NativeLocalSyncStore implements LocalSyncStore {
 
   @override
   Future<LocalSnapshot> snapshot() async => LocalSnapshot(
-        transactions: await NativeApi.listTransactions(),
-        tombstones: await NativeApi.listTombstones(),
-      );
+    transactions: await NativeApi.listTransactions(),
+    tombstones: await NativeApi.listTombstones(),
+    bills: await NativeApi.listBills(),
+  );
 
   @override
-  Future<void> apply(List<Transaction> transactions, Map<String, DateTime> tombstones) =>
-      NativeApi.applySync(transactions, tombstones);
+  Future<void> apply(
+    List<Transaction> transactions,
+    Map<String, DateTime> tombstones,
+  ) => NativeApi.applySync(transactions, tombstones);
 
   @override
-  Future<void> clearTombstones(Set<String> ids) => NativeApi.clearTombstones(ids);
+  Future<void> saveBills(List<Bill> bills) => NativeApi.saveBills(bills);
+
+  @override
+  Future<void> clearTombstones(Set<String> ids) =>
+      NativeApi.clearTombstones(ids);
 
   @override
   Future<void> clearForSignOut() => NativeApi.clearForSignOut();
@@ -342,6 +401,13 @@ class SyncController extends ChangeNotifier {
       if (plan.clearTombstones.isNotEmpty) {
         await local.clearTombstones(plan.clearTombstones);
       }
+      // Bills live in one document, merged newest-wins against the remote copy.
+      final remoteBills = await cloud.fetchBills(uid).timeout(timeout);
+      final mergedBills = mergeBills(snap.bills, remoteBills ?? const []);
+      await local.saveBills(mergedBills);
+      if (encodeBills(mergedBills) != encodeBills(remoteBills ?? const [])) {
+        await cloud.putBills(uid, mergedBills).timeout(timeout);
+      }
       lastSyncedAt = DateTime.now();
       status = SyncStatus.synced;
       error = null;
@@ -375,6 +441,7 @@ class SyncController extends ChangeNotifier {
     try {
       await cloud.deleteAll(user.uid).timeout(timeout);
       await local.clearUserData();
+      await local.saveBills(const []);
       await repo.refresh();
       lastSyncedAt = DateTime.now();
       status = SyncStatus.synced;

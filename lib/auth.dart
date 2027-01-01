@@ -22,11 +22,11 @@ class AuthUser {
   final bool isGoogle;
 
   factory AuthUser.fromFirebase(User u) => AuthUser(
-        uid: u.uid,
-        email: u.email,
-        displayName: u.displayName,
-        isGoogle: u.providerData.any((p) => p.providerId == 'google.com'),
-      );
+    uid: u.uid,
+    email: u.email,
+    displayName: u.displayName,
+    isGoogle: u.providerData.any((p) => p.providerId == 'google.com'),
+  );
 }
 
 /// User-facing auth error (already translated to Indonesian).
@@ -54,8 +54,9 @@ class FirebaseAuthApi implements AuthApi {
   final FirebaseAuth _auth;
 
   @override
-  Stream<AuthUser?> authStateChanges() =>
-      _auth.authStateChanges().map((u) => u == null ? null : AuthUser.fromFirebase(u));
+  Stream<AuthUser?> authStateChanges() => _auth.authStateChanges().map(
+    (u) => u == null ? null : AuthUser.fromFirebase(u),
+  );
 
   @override
   AuthUser? get currentUser {
@@ -66,14 +67,21 @@ class FirebaseAuthApi implements AuthApi {
   @override
   Future<void> signInWithEmail(String email, String password) async {
     try {
-      await _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
+      await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
     } on FirebaseAuthException catch (e) {
       throw _mapFirebaseError(e);
     }
   }
 
   @override
-  Future<void> registerWithEmail(String email, String password, String name) async {
+  Future<void> registerWithEmail(
+    String email,
+    String password,
+    String name,
+  ) async {
     try {
       final cred = await _auth.createUserWithEmailAndPassword(
         email: email.trim(),
@@ -148,21 +156,24 @@ class FirebaseAuthApi implements AuthApi {
     await _auth.signOut();
   }
 
-  static AuthFailure _mapFirebaseError(FirebaseAuthException e) => AuthFailure(switch (e.code) {
-        'invalid-email' => 'Format email tidak valid.',
-        'user-disabled' => 'Akun ini dinonaktifkan.',
-        'user-not-found' || 'wrong-password' || 'invalid-credential' =>
-          'Email atau password salah.',
-        'email-already-in-use' => 'Email sudah terdaftar. Silakan masuk.',
-        'weak-password' => 'Password terlalu lemah (minimal 6 karakter).',
-        'network-request-failed' => 'Tidak ada koneksi internet. Coba lagi.',
-        'too-many-requests' => 'Terlalu banyak percobaan. Coba lagi sebentar.',
-        'operation-not-allowed' =>
-          'Metode login ini belum diaktifkan di Firebase Console.',
-        'account-exists-with-different-credential' =>
-          'Email ini sudah terdaftar dengan metode lain. Masuk dengan email & password.',
-        _ => 'Gagal autentikasi (${e.code}). Coba lagi.',
-      });
+  static AuthFailure _mapFirebaseError(
+    FirebaseAuthException e,
+  ) => AuthFailure(switch (e.code) {
+    'invalid-email' => 'Format email tidak valid.',
+    'user-disabled' => 'Akun ini dinonaktifkan.',
+    'user-not-found' ||
+    'wrong-password' ||
+    'invalid-credential' => 'Email atau password salah.',
+    'email-already-in-use' => 'Email sudah terdaftar. Silakan masuk.',
+    'weak-password' => 'Password terlalu lemah (minimal 6 karakter).',
+    'network-request-failed' => 'Tidak ada koneksi internet. Coba lagi.',
+    'too-many-requests' => 'Terlalu banyak percobaan. Coba lagi sebentar.',
+    'operation-not-allowed' =>
+      'Metode login ini belum diaktifkan di Firebase Console.',
+    'account-exists-with-different-credential' =>
+      'Email ini sudah terdaftar dengan metode lain. Masuk dengan email & password.',
+    _ => 'Gagal autentikasi (${e.code}). Coba lagi.',
+  });
 }
 
 class AuthController extends ChangeNotifier {
@@ -171,11 +182,14 @@ class AuthController extends ChangeNotifier {
       initializing = false;
       _init.complete();
     } else {
-      _sub = api.authStateChanges().listen(_onUser, onError: (Object _) {
-        initializing = false;
-        if (!_init.isCompleted) _init.complete();
-        notifyListeners();
-      });
+      _sub = api.authStateChanges().listen(
+        _onUser,
+        onError: (Object _) {
+          initializing = false;
+          if (!_init.isCompleted) _init.complete();
+          notifyListeners();
+        },
+      );
     }
   }
 
@@ -189,7 +203,10 @@ class AuthController extends ChangeNotifier {
       await controller.initialized;
       return controller;
     } catch (e) {
-      return AuthController(null, bootError: 'Firebase gagal diinisialisasi: $e');
+      return AuthController(
+        null,
+        bootError: 'Firebase gagal diinisialisasi: $e',
+      );
     }
   }
 
@@ -215,7 +232,9 @@ class AuthController extends ChangeNotifier {
   AuthApi _requireApi() {
     final api = _api;
     if (api == null) {
-      throw const AuthFailure('Login belum dikonfigurasi. Lihat FIREBASE_SETUP.md.');
+      throw const AuthFailure(
+        'Login belum dikonfigurasi. Lihat FIREBASE_SETUP.md.',
+      );
     }
     return api;
   }
@@ -228,7 +247,8 @@ class AuthController extends ChangeNotifier {
 
   Future<void> signInWithGoogle() => _requireApi().signInWithGoogle();
 
-  Future<void> sendPasswordReset(String email) => _requireApi().sendPasswordReset(email);
+  Future<void> sendPasswordReset(String email) =>
+      _requireApi().sendPasswordReset(email);
 
   Future<void> signOut() => _requireApi().signOut();
 

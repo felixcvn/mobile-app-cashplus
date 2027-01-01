@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
 import 'auth.dart';
 import 'native.dart';
 import 'sync.dart';
 import 'ui/auth.dart';
+import 'ui/bills.dart';
 import 'ui/common.dart';
 import 'ui/dashboard.dart';
 import 'ui/history.dart';
@@ -20,13 +20,6 @@ import 'ui/transaction_edit.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    statusBarBrightness: Brightness.dark,
-    systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
   runApp(const CashBootstrap());
 }
 
@@ -68,7 +61,9 @@ class _CashBootstrapState extends State<CashBootstrap> {
     final sync = SyncController(
       repo: repo,
       auth: auth,
-      backend: auth.configured ? FirestoreBackend(FirebaseFirestore.instance) : null,
+      backend: auth.configured
+          ? FirestoreBackend(FirebaseFirestore.instance)
+          : null,
     );
     repo.onLocalChange = () => unawaited(sync.syncNow());
     setState(() {
@@ -179,114 +174,187 @@ class _RapiCashAppState extends State<RapiCashApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    const scheme = ColorScheme.dark(
-      primary: kCyan,
-      onPrimary: kPaper,
-      secondary: kViolet,
-      onSecondary: kPaper,
-      error: kDanger,
-      onError: kPaper,
-      surface: Color(0xFF161617),
-      onSurface: kInk,
-    );
+    final scheme = _scheme(Brightness.light);
+    final dark = _scheme(Brightness.dark);
 
     return MaterialApp(
       title: 'Cash+',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        colorScheme: scheme,
-        scaffoldBackgroundColor: kPaper,
-        splashFactory: InkSparkle.splashFactory,
-        textTheme: const TextTheme(
-          headlineMedium: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.9, color: kInk),
-          headlineSmall: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5, color: kInk),
-          titleLarge: TextStyle(fontWeight: FontWeight.w700, color: kInk),
-          titleMedium: TextStyle(fontWeight: FontWeight.w700, color: kInk),
-          bodyMedium: TextStyle(color: kInk),
-          bodySmall: TextStyle(color: kMuted),
-        ),
-        iconTheme: const IconThemeData(color: kInk),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          centerTitle: false,
-          foregroundColor: kInk,
-        ),
-        dividerColor: kLine,
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white.withValues(alpha: 0.06),
-          hintStyle: TextStyle(color: kMuted.withValues(alpha: 0.7)),
-          labelStyle: const TextStyle(color: kMuted),
-          prefixIconColor: kMuted,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: kCyan, width: 1.4),
-          ),
-        ),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            backgroundColor: kCyan,
-            foregroundColor: kPaper,
-            textStyle: const TextStyle(fontWeight: FontWeight.w700),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: kInk,
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          ),
-        ),
-        textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(foregroundColor: kCyan),
-        ),
-        segmentedButtonTheme: SegmentedButtonThemeData(
-          style: ButtonStyle(
-            backgroundColor: WidgetStateProperty.resolveWith((states) {
-              if (states.contains(WidgetState.selected)) return kCyan.withValues(alpha: 0.18);
-              return Colors.white.withValues(alpha: 0.04);
-            }),
-            foregroundColor: WidgetStateProperty.resolveWith((states) {
-              return states.contains(WidgetState.selected) ? kInk : kMuted;
-            }),
-            side: WidgetStatePropertyAll(BorderSide(color: Colors.white.withValues(alpha: 0.14))),
-          ),
-        ),
-        snackBarTheme: SnackBarThemeData(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: const Color(0xFF232325),
-          contentTextStyle: const TextStyle(color: kInk),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-        dialogTheme: DialogThemeData(
-          backgroundColor: const Color(0xFF1A1A1C),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          titleTextStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: kInk),
-          contentTextStyle: const TextStyle(fontSize: 14, height: 1.5, color: kMuted),
-        ),
-      ),
+      theme: _buildTheme(scheme),
+      darkTheme: _buildTheme(dark),
+      themeMode: ThemeMode.system,
       home: ListenableBuilder(
         listenable: Listenable.merge([auth, repo]),
         builder: (context, _) {
           if (auth.initializing || repo.loading) return const SplashScreen();
-          if (!auth.configured) return AuthSetupScreen(bootError: auth.bootError);
+          if (!auth.configured)
+            return AuthSetupScreen(bootError: auth.bootError);
           if (auth.user == null) return AuthScreen(auth: auth);
           if (!repo.onboarded) return OnboardingScreen(repo: repo);
           return HomeShell(repo: repo, auth: auth, sync: sync);
         },
+      ),
+    );
+  }
+
+  /// One palette, two grounds. Coloured blocks keep their fill in both
+  /// themes; only the ground and the ink swap.
+  static ColorScheme _scheme(Brightness b) {
+    final light = b == Brightness.light;
+    final ink = light ? kInk : kPaper;
+    final ground = light ? kPaper : const Color(0xFF15151A);
+    return ColorScheme(
+      brightness: b,
+      primary: kHighlight,
+      onPrimary: kInk,
+      secondary: kIncome,
+      onSecondary: kPaper,
+      error: kDanger,
+      onError: kPaper,
+      surface: ground,
+      onSurface: ink,
+      onSurfaceVariant: light ? kMuted : const Color(0xFFB9B3A6),
+      outline: ink,
+      surfaceContainerHighest: ground,
+    );
+  }
+
+  ThemeData _buildTheme(ColorScheme scheme) {
+    final ink = scheme.onSurface;
+    final ground = scheme.surface;
+    final muted = scheme.onSurfaceVariant;
+    OutlineInputBorder field(BorderSide side) =>
+        OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: side);
+    final square = const RoundedRectangleBorder(
+      borderRadius: BorderRadius.zero,
+    );
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: ground,
+      textTheme: TextTheme(
+        headlineMedium: TextStyle(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.6,
+          color: ink,
+        ),
+        headlineSmall: TextStyle(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.4,
+          color: ink,
+        ),
+        titleLarge: TextStyle(fontWeight: FontWeight.w700, color: ink),
+        titleMedium: TextStyle(fontWeight: FontWeight.w700, color: ink),
+        bodyMedium: TextStyle(color: ink, fontSize: 13.5, height: 1.35),
+        bodySmall: TextStyle(color: muted, fontSize: 12),
+      ),
+      iconTheme: IconThemeData(color: ink),
+      appBarTheme: AppBarTheme(
+        backgroundColor: ground,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        foregroundColor: ink,
+        titleTextStyle: TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w700,
+          color: ink,
+        ),
+      ),
+      dividerColor: ink,
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: ground,
+        hintStyle: TextStyle(color: muted),
+        labelStyle: TextStyle(color: muted),
+        prefixIconColor: muted,
+        border: field(BorderSide(color: ink)),
+        enabledBorder: field(BorderSide(color: ink)),
+        focusedBorder: field(BorderSide(color: ink, width: kBorder)),
+        errorBorder: field(BorderSide(color: kDanger, width: 2)),
+        focusedErrorBorder: field(BorderSide(color: kDanger, width: kBorder)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: kInk,
+          foregroundColor: kPaper,
+          minimumSize: const Size(48, 52),
+          textStyle: const TextStyle(fontWeight: FontWeight.w800),
+          shape: square,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: ground,
+          foregroundColor: ink,
+          minimumSize: const Size(48, 52),
+          side: BorderSide(color: ink, width: kBorder),
+          shape: square,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: ink),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.selected) ? kHighlight : ground,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? kInk : ink,
+          ),
+          side: WidgetStatePropertyAll(BorderSide(color: ink, width: 2)),
+          shape: WidgetStatePropertyAll(square),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: kInk,
+        contentTextStyle: const TextStyle(color: kPaper),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: ground,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: ink, width: kBorder),
+        ),
+        titleTextStyle: TextStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: ink,
+        ),
+        contentTextStyle: TextStyle(fontSize: 14, height: 1.5, color: muted),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: ground,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: kInk,
+        indicatorColor: kHighlight,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        height: 64,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: states.contains(WidgetState.selected) ? kHighlight : kPaper,
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 22,
+            color: states.contains(WidgetState.selected) ? kInk : kPaper,
+          ),
+        ),
+        indicatorShape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+        ),
       ),
     );
   }
@@ -311,7 +379,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  /// Built once so switching tabs only changes IndexedStack.index; the four
+  /// Built once so switching tabs only changes IndexedStack.index; the five
   /// screens (and their scroll positions) are never reconstructed on a tap.
   late final List<Widget> _tabs;
 
@@ -334,15 +402,16 @@ class _HomeShellState extends State<HomeShell> {
       ),
       ListenableBuilder(
         listenable: repo,
+        builder: (_, __) => BillsScreen(repo: repo),
+      ),
+      ListenableBuilder(
+        listenable: repo,
         builder: (_, __) => HistoryScreen(repo: repo),
       ),
       ListenableBuilder(
         listenable: Listenable.merge([repo, widget.auth, widget.sync]),
-        builder: (_, __) => SettingsScreen(
-          repo: repo,
-          auth: widget.auth,
-          sync: widget.sync,
-        ),
+        builder: (_, __) =>
+            SettingsScreen(repo: repo, auth: widget.auth, sync: widget.sync),
       ),
     ];
     repo.addListener(_onRepoChanged);
@@ -367,399 +436,109 @@ class _HomeShellState extends State<HomeShell> {
 
   void _openManual() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => TransactionEditScreen(repo: widget.repo)),
+      MaterialPageRoute(
+        builder: (_) => TransactionEditScreen(repo: widget.repo),
+      ),
+    );
+  }
+
+  void _openBill() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => BillEditScreen(repo: widget.repo)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final repo = widget.repo;
-    final showFab = _index == 1 || _index == 2;
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      extendBody: true,
-      body: Stack(
-        children: [
-          const Positioned.fill(child: AuroraBackground()),
-          SafeArea(
-            bottom: false,
-            child: IndexedStack(
-              index: _index,
-              children: [
-                for (var i = 0; i < _tabs.length; i++)
-                  RepaintBoundary(
-                    child: TickerMode(enabled: _index == i, child: _tabs[i]),
-                  ),
-              ],
-            ),
-          ),
-          Positioned(
-            right: 20,
-            bottom: 118,
-            child: IgnorePointer(
-              ignoring: !showFab,
-              child: AnimatedOpacity(
-                opacity: showFab ? 1 : 0,
-                duration: const Duration(milliseconds: 140),
-                child: AnimatedScale(
-                  scale: showFab ? 1 : 0.85,
-                  duration: const Duration(milliseconds: 160),
-                  curve: Curves.easeOutCubic,
-                  child: _GlassFab(onTap: _openManual),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 0,
-            child: SafeArea(
-              top: false,
-              minimum: const EdgeInsets.only(bottom: 10),
-              child: RepaintBoundary(
-                child: LiquidGlassNav(
-                  selectedIndex: _index,
-                  pendingCount: repo.pending.length,
-                  onTap: _openTab,
-                ),
-              ),
-            ),
-          ),
-        ],
+    final showFab = _index == 1 || _index == 2 || _index == 3;
+    final isBills = _index == 2;
+    final pending = repo.pending.length;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    Widget review(IconData icon) => pending > 0
+        ? Badge.count(count: pending, child: Icon(icon))
+        : Icon(icon);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        systemNavigationBarColor: kInk,
+        systemNavigationBarIconBrightness: Brightness.light,
       ),
-    );
-  }
-}
-
-class LiquidGlassNav extends StatefulWidget {
-  const LiquidGlassNav({
-    super.key,
-    required this.selectedIndex,
-    required this.pendingCount,
-    required this.onTap,
-  });
-
-  final int selectedIndex;
-  final int pendingCount;
-  final ValueChanged<int> onTap;
-
-  @override
-  State<LiquidGlassNav> createState() => _LiquidGlassNavState();
-}
-
-class _LiquidGlassNavState extends State<LiquidGlassNav> with SingleTickerProviderStateMixin {
-  static const _items = [
-    (Icons.grid_view_rounded, 'Beranda'),
-    (Icons.receipt_long_rounded, 'Tinjau'),
-    (Icons.history_rounded, 'Riwayat'),
-    (Icons.tune_rounded, 'Atur'),
-  ];
-
-  // Tuned for iOS-style liquid spring: quick launch, gentle overshoot settle.
-  static const _spring = SpringDescription(mass: 1.0, stiffness: 320.0, damping: 21.0);
-
-  late final AnimationController _ctrl;
-  int? _pressed;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController.unbounded(vsync: this, value: widget.selectedIndex.toDouble());
-  }
-
-  @override
-  void didUpdateWidget(covariant LiquidGlassNav oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedIndex != widget.selectedIndex) {
-      _springTo(widget.selectedIndex.toDouble());
-    }
-  }
-
-  void _springTo(double target) {
-    final sim = SpringSimulation(_spring, _ctrl.value, target, _ctrl.velocity);
-    _ctrl.animateWith(sim);
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(32);
-    // Frosted opaque gradient instead of BackdropFilter: the nav sits over
-    // content that changes on every tab switch, so a real blur there forced a
-    // full-width GPU blur pass on every animation frame.
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF262628), Color(0xFF121213)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.55),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-          BoxShadow(
-            color: Colors.white.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final count = _items.length;
-          final slotW = constraints.maxWidth / count;
-          return SizedBox(
-            height: 54,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                // Sliding liquid-glass droplet that stretches with velocity.
-                // No RepaintBoundary wrapper here: Positioned must stay a direct
-                // child of Stack. The nav itself is already a repaint boundary.
-                AnimatedBuilder(
-                  animation: _ctrl,
-                  builder: (context, _) {
-                    final pos = _ctrl.value.clamp(-0.15, count - 0.85);
-                    final speed = _ctrl.velocity.abs();
-                    // Stretch horizontally and compress slightly vertically while gliding.
-                    final stretch = (speed * 0.022).clamp(0.0, 0.22);
-                    final scaleX = 1.0 + stretch + (_pressed != null ? 0.03 : 0.0);
-                    final scaleY = (1.0 - stretch * 0.28).clamp(0.90, 1.03);
-                    final left = pos * slotW + 2;
-                    return Positioned(
-                      left: left,
-                      top: 0,
-                      bottom: 0,
-                      width: slotW - 4,
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.diagonal3Values(scaleX, scaleY, 1.0),
-                        child: const _LiquidDroplet(),
-                      ),
-                    );
-                  },
-                ),
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: IndexedStack(
+            index: _index,
+            children: [
+              for (var i = 0; i < _tabs.length; i++)
                 RepaintBoundary(
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < count; i++)
-                        Expanded(
-                          child: _NavItem(
-                            icon: _items[i].$1,
-                            label: _items[i].$2,
-                            selected: widget.selectedIndex == i,
-                            pressed: _pressed == i,
-                            badge: i == 1 ? widget.pendingCount : 0,
-                            onHighlight: (v) => setState(() => _pressed = v ? i : null),
-                            onTap: () => widget.onTap(i),
-                          ),
-                        ),
-                    ],
+                  child: TickerMode(enabled: _index == i, child: _tabs[i]),
+                ),
+            ],
+          ),
+        ),
+        floatingActionButton: showFab
+            ? Padding(
+                // Room for the hard shadow.
+                padding: const EdgeInsets.only(
+                  right: kShadowOffset,
+                  bottom: kShadowOffset,
+                ),
+                child: FloatingActionButton.extended(
+                  heroTag: 'primary',
+                  backgroundColor: kHighlight,
+                  foregroundColor: kInk,
+                  elevation: 0,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.zero,
+                    side: BorderSide(color: kInk, width: kBorder),
+                  ),
+                  onPressed: isBills ? _openBill : _openManual,
+                  icon: const Icon(Icons.add_rounded, size: 20),
+                  label: Text(
+                    isBills ? 'Tambah' : 'Catat',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _LiquidDroplet extends StatelessWidget {
-  const _LiquidDroplet();
-
-  @override
-  Widget build(BuildContext context) {
-    // Static styling only: no per-frame animated shadow/glow blur.
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(25),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.34), width: 1.1),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.26),
-            Colors.white.withValues(alpha: 0.10),
-          ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.white.withValues(alpha: 0.12),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: Container(
-          height: 16,
-          margin: const EdgeInsets.fromLTRB(6, 2, 6, 0),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.white.withValues(alpha: 0.24),
-                Colors.white.withValues(alpha: 0),
-              ],
+              )
+            : null,
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            border: Border(
+              top: BorderSide(color: kHighlight, width: kBorder),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.pressed,
-    required this.badge,
-    required this.onHighlight,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final bool pressed;
-  final int badge;
-  final ValueChanged<bool> onHighlight;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scale = pressed ? 0.90 : (selected ? 1.07 : 1.0);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: badge > 0 ? '$label, $badge menunggu' : label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(25),
-          splashFactory: NoSplash.splashFactory,
-          highlightColor: Colors.transparent,
-          onHighlightChanged: onHighlight,
-          onTap: onTap,
-          child: Center(
-            child: AnimatedScale(
-              scale: scale,
-              duration: const Duration(milliseconds: 170),
-              curve: Curves.easeOutCubic,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOutCubic,
-                        transform: Matrix4.translationValues(0, selected ? -1.0 : 0.0, 0),
-                        child: Icon(
-                          icon,
-                          size: 21,
-                          color: selected ? Colors.white : kMuted.withValues(alpha: 0.8),
-                        ),
-                      ),
-                      if (badge > 0)
-                        Positioned(
-                          right: -9,
-                          top: -6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                            constraints: const BoxConstraints(minWidth: 15),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(99),
-                              gradient: const LinearGradient(colors: [kCyan, kViolet]),
-                            ),
-                            child: Text(
-                              badge > 9 ? '9+' : '$badge',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                color: kPaper,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOutCubic,
-                    style: TextStyle(
-                      fontSize: 9.5,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? Colors.white : kMuted.withValues(alpha: 0.8),
-                    ),
-                    child: Text(label),
-                  ),
-                ],
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: _openTab,
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.receipt_long_outlined),
+                selectedIcon: Icon(Icons.receipt_long_rounded),
+                label: 'Beranda',
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GlassFab extends StatelessWidget {
-  const _GlassFab({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Catat transaksi manual',
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              color: const Color(0xFF1C1C1E).withValues(alpha: 0.92),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-              gradient: LinearGradient(
-                colors: [Colors.white.withValues(alpha: 0.16), Colors.white.withValues(alpha: 0.05)],
+              NavigationDestination(
+                icon: review(Icons.fact_check_outlined),
+                selectedIcon: review(Icons.fact_check_rounded),
+                label: 'Tinjau',
               ),
-              boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.10), blurRadius: 18, offset: const Offset(0, 8))],
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.add_rounded, size: 18, color: kInk),
-                SizedBox(width: 6),
-                Text('Catat', style: TextStyle(fontWeight: FontWeight.w700, color: kInk)),
-              ],
-            ),
+              const NavigationDestination(
+                icon: Icon(Icons.event_repeat_outlined),
+                selectedIcon: Icon(Icons.event_repeat_rounded),
+                label: 'Cicilan',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.history_outlined),
+                selectedIcon: Icon(Icons.history_rounded),
+                label: 'Riwayat',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.tune_outlined),
+                selectedIcon: Icon(Icons.tune_rounded),
+                label: 'Atur',
+              ),
+            ],
           ),
         ),
       ),
