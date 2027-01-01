@@ -98,6 +98,10 @@ class MainActivity : FlutterActivity() {
                         TransactionStore.setOnboarded(applicationContext)
                         result.success(null)
                     }
+                    "setTheme" -> {
+                        TransactionStore.setTheme(applicationContext, call.argument<String>("mode") ?: "system")
+                        result.success(null)
+                    }
                     "deleteAllData" -> {
                         // Cloud backup deletion is handled in Dart before this local clear.
                         TransactionStore.clearUserData(applicationContext)
@@ -158,6 +162,7 @@ class MainActivity : FlutterActivity() {
         return JSONObject()
             .put("enabled", enabled)
             .put("onboarded", TransactionStore.isOnboarded(applicationContext))
+            .put("theme", TransactionStore.theme(applicationContext))
             .put("sources", org.json.JSONArray(sources))
             .toString()
     }

@@ -41,11 +41,16 @@ service cloud.firestore {
     match /users/{userId}/transactions/{txId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
+    match /users/{userId}/bills/{billId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
   }
 }
 ```
 
-Publish rules. Semua data transaksi disimpan di `users/{uid}/transactions/{txId}`.
+Publish rules. Transaksi disimpan di `users/{uid}/transactions/{txId}`, daftar cicilan
+di `users/{uid}/bills/doc`. **Kedua koleksi wajib ada di rules**: tanpa blok `bills`,
+setiap sinkronisasi akan gagal dengan `permission-denied` ("Akses cloud ditolak").
 Setiap user hanya bisa membaca/menulis dokumennya sendiri.
 
 ## 4. Isi `lib/firebase_config.dart`
@@ -98,6 +103,7 @@ Install `build\app\outputs\flutter-apk\app-release.apk`, lalu tes:
   manual, tidak perlu unduh ulang), lalu build ulang.
 - `Token Google tidak didapat`: `googleWebClientId` salah/bukan tipe Web, atau SHA-1 belum cocok.
 - `operation-not-allowed`: provider Email/Password atau Google belum diaktifkan.
-- `permission-denied` saat sinkron: Firestore Security Rules belum dipublish sesuai langkah 3.
+- `permission-denied` saat sinkron: Firestore Security Rules belum dipublish sesuai langkah 3,
+  atau blok `bills` belum ditambahkan (tanpa itu sinkron selalu gagal).
 - `Firebase gagal diinisialisasi`: nilai `apiKey`/`appId`/`messagingSenderId`/`projectId` salah
   atau tidak cocok satu sama lain.

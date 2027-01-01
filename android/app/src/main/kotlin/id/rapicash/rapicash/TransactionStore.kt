@@ -18,6 +18,7 @@ object TransactionStore {
     private const val KEY_TOMBSTONES = "tombstones"
     private const val KEY_OWNER = "owner_uid"
     private const val KEY_ONBOARDED = "onboarded"
+    private const val KEY_THEME = "theme_mode"
     private const val MAX_PENDING = 200
     private const val DISMISSED_TTL_MS = 30L * 24 * 60 * 60 * 1000
 
@@ -182,6 +183,14 @@ object TransactionStore {
     @Synchronized
     fun clearOwner(context: Context) {
         prefs(context).edit().remove(KEY_OWNER).apply()
+    }
+
+    /** "light", "dark" or "system"; device default is "system". */
+    fun theme(context: Context): String = prefs(context).getString(KEY_THEME, "system") ?: "system"
+
+    fun setTheme(context: Context, mode: String) {
+        val safe = if (mode == "light" || mode == "dark") mode else "system"
+        prefs(context).edit().putString(KEY_THEME, safe).apply()
     }
 
     fun isOnboarded(context: Context): Boolean = prefs(context).getBoolean(KEY_ONBOARDED, false)

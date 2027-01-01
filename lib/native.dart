@@ -9,7 +9,14 @@ import 'models.dart';
 class NativeStatus {
   final bool enabled;
   final bool onboarded;
-  const NativeStatus({required this.enabled, required this.onboarded});
+
+  /// "light", "dark" or "system".
+  final String theme;
+  const NativeStatus({
+    required this.enabled,
+    required this.onboarded,
+    this.theme = 'system',
+  });
 }
 
 class NativeApi {
@@ -30,8 +37,12 @@ class NativeApi {
     return NativeStatus(
       enabled: j['enabled'] as bool? ?? false,
       onboarded: j['onboarded'] as bool? ?? false,
+      theme: j['theme'] as String? ?? 'system',
     );
   }
+
+  static Future<void> setTheme(String mode) =>
+      _channel.invokeMethod('setTheme', {'mode': mode});
 
   static Future<void> openNotificationSettings() =>
       _channel.invokeMethod('openNotificationSettings');
@@ -106,6 +117,9 @@ class AppRepository extends ChangeNotifier {
   bool loading = true;
   bool enabled = false;
   bool onboarded = false;
+
+  /// "light", "dark" or "system"; mirrored from the native store.
+  String themeMode = 'system';
   String? error;
 
   /// Fired after a local mutation (or native draft insert) so cloud sync can push it.
@@ -145,12 +159,20 @@ class AppRepository extends ChangeNotifier {
       this.bills = bills;
       enabled = status.enabled;
       onboarded = status.onboarded;
+      themeMode = status.theme;
       error = null;
     } catch (e) {
       error = 'Gagal membaca data lokal: $e';
     }
     loading = false;
     notifyListeners();
+  }
+
+  /// Saves the display mode and repaints immediately.
+  Future<void> setThemeMode(String mode) async {
+    themeMode = mode;
+    notifyListeners();
+    if (NativeApi.supported) await NativeApi.setTheme(mode);
   }
 
   Future<void> openNotificationSettings() async {

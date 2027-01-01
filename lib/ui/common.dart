@@ -283,7 +283,7 @@ class ReceiptLine extends StatelessWidget {
   }
 }
 
-/// Screen header: wordmark on a black block, optional status line beside it.
+/// Screen header: wordmark on a black block with the status line under it.
 class ReceiptHead extends StatelessWidget {
   const ReceiptHead({super.key, required this.title, this.sub});
 
@@ -293,8 +293,8 @@ class ReceiptHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 14, bottom: 4),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -310,20 +310,18 @@ class ReceiptHead extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: sub == null
-              ? const SizedBox.shrink()
-              : Text(
-                  sub!,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: groundText(context),
-                    height: 1.3,
-                  ),
-                ),
-        ),
+        if (sub != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            sub!,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: groundText(context),
+              height: 1.3,
+            ),
+          ),
+        ],
       ],
     ),
   );

@@ -211,6 +211,54 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ),
+        const SectionLabel('Tampilan'),
+        Block(
+          color: paper(context),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: 'light', label: Text('Terang')),
+                  ButtonSegment(value: 'dark', label: Text('Gelap')),
+                  ButtonSegment(value: 'system', label: Text('Sistem')),
+                ],
+                selected: {repo.themeMode},
+                showSelectedIcon: false,
+                onSelectionChanged: (s) => repo.setThemeMode(s.first),
+                style: ButtonStyle(
+                  minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
+                  side: WidgetStatePropertyAll(
+                    BorderSide(color: outline(context), width: 2),
+                  ),
+                  backgroundColor: WidgetStateProperty.resolveWith(
+                    (s) => s.contains(WidgetState.selected)
+                        ? outline(context)
+                        : paper(context),
+                  ),
+                  foregroundColor: WidgetStateProperty.resolveWith(
+                    (s) => s.contains(WidgetState.selected)
+                        ? paper(context)
+                        : groundText(context),
+                  ),
+                  textStyle: const WidgetStatePropertyAll(
+                    TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Sistem mengikuti pengaturan terang/gelap HP.',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  height: 1.4,
+                  color: muted(context),
+                ),
+              ),
+            ],
+          ),
+        ),
         const SectionLabel('Akses notifikasi'),
         Block(
           color: enabled ? kIncome : kHighlight,

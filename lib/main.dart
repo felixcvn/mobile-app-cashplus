@@ -177,22 +177,29 @@ class _RapiCashAppState extends State<RapiCashApp> with WidgetsBindingObserver {
     final scheme = _scheme(Brightness.light);
     final dark = _scheme(Brightness.dark);
 
-    return MaterialApp(
-      title: 'Cash+',
-      debugShowCheckedModeBanner: false,
-      theme: _buildTheme(scheme),
-      darkTheme: _buildTheme(dark),
-      themeMode: ThemeMode.system,
-      home: ListenableBuilder(
-        listenable: Listenable.merge([auth, repo]),
-        builder: (context, _) {
-          if (auth.initializing || repo.loading) return const SplashScreen();
-          if (!auth.configured)
-            return AuthSetupScreen(bootError: auth.bootError);
-          if (auth.user == null) return AuthScreen(auth: auth);
-          if (!repo.onboarded) return OnboardingScreen(repo: repo);
-          return HomeShell(repo: repo, auth: auth, sync: sync);
+    return ListenableBuilder(
+      listenable: repo,
+      builder: (context, _) => MaterialApp(
+        title: 'Cash+',
+        debugShowCheckedModeBanner: false,
+        theme: _buildTheme(scheme),
+        darkTheme: _buildTheme(dark),
+        themeMode: switch (repo.themeMode) {
+          'light' => ThemeMode.light,
+          'dark' => ThemeMode.dark,
+          _ => ThemeMode.system,
         },
+        home: ListenableBuilder(
+          listenable: Listenable.merge([auth, repo]),
+          builder: (context, _) {
+            if (auth.initializing || repo.loading) return const SplashScreen();
+            if (!auth.configured)
+              return AuthSetupScreen(bootError: auth.bootError);
+            if (auth.user == null) return AuthScreen(auth: auth);
+            if (!repo.onboarded) return OnboardingScreen(repo: repo);
+            return HomeShell(repo: repo, auth: auth, sync: sync);
+          },
+        ),
       ),
     );
   }
