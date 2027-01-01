@@ -90,7 +90,7 @@ class _CashBootstrapState extends State<CashBootstrap> {
     final Widget child = (repo == null || auth == null || sync == null)
         ? const MaterialApp(
             key: ValueKey('splash'),
-            title: 'Cash+',
+            title: 'Tilik',
             debugShowCheckedModeBanner: false,
             home: SplashScreen(),
           )
@@ -180,7 +180,7 @@ class _RapiCashAppState extends State<RapiCashApp> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: repo,
       builder: (context, _) => MaterialApp(
-        title: 'Cash+',
+        title: 'Tilik',
         debugShowCheckedModeBanner: false,
         theme: _buildTheme(scheme),
         darkTheme: _buildTheme(dark),

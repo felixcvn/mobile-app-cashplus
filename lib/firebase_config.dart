@@ -1,6 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 
-/// Firebase client configuration for Cash+.
+/// Firebase client configuration for Tilik.
 ///
 /// Isi nilai di bawah dari Firebase Console (lihat FIREBASE_SETUP.md).
 /// Nilai ini bukan rahasia server: API key & app ID memang tertanam di aplikasi.

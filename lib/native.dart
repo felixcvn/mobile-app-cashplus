@@ -147,7 +147,7 @@ class AppRepository extends ChangeNotifier {
     if (!NativeApi.supported) {
       loading = false;
       error =
-          'Cash+ hanya berjalan di Android. Jalankan di emulator/perangkat Android.';
+          'Tilik hanya berjalan di Android. Jalankan di emulator/perangkat Android.';
       notifyListeners();
       return;
     }

@@ -25,7 +25,7 @@ class OnboardingScreen extends StatelessWidget {
                       _Logo(),
                       SizedBox(width: 12),
                       Text(
-                        'Cash+',
+                        'Tilik',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
@@ -53,7 +53,7 @@ class OnboardingScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     child: Text(
-                      'Cash+ membaca notifikasi transaksi myBCA, mengubahnya jadi draf, '
+                      'Tilik membaca notifikasi transaksi myBCA, mengubahnya jadi draf, '
                       'lalu menunggu kamu mengonfirmasi. Tidak ada koneksi ke rekening BCA.',
                       style: TextStyle(
                         fontSize: 14.5,
@@ -67,7 +67,7 @@ class OnboardingScreen extends StatelessWidget {
                     icon: Icons.notifications_active_outlined,
                     title: '1. Aktifkan akses notifikasi',
                     body:
-                        'Android meneruskan notifikasi myBCA ke Cash+. Kamu bisa mencabutnya kapan saja.',
+                        'Android meneruskan notifikasi myBCA ke Tilik. Kamu bisa mencabutnya kapan saja.',
                   ),
                   const _Step(
                     icon: Icons.auto_awesome_outlined,
@@ -152,7 +152,7 @@ class OnboardingScreen extends StatelessWidget {
                   if (enabled) ...[
                     GradientButton(
                       onPressed: repo.markOnboarded,
-                      child: const Text('Mulai pakai Cash+'),
+                      child: const Text('Mulai pakai Tilik'),
                     ),
                     const SizedBox(height: 10),
                     const Row(

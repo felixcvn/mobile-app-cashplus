@@ -1,6 +1,6 @@
-# Setup Firebase untuk Cash+
+# Setup Firebase untuk Tilik
 
-Cash+ wajib login (email/password atau Google) dan menyinkronkan transaksi ke Cloud Firestore.
+Tilik (dulu Cash+) wajib login (email/password atau Google) dan menyinkronkan transaksi ke Cloud Firestore.
 Build tanpa konfigurasi Firebase sengaja hanya menampilkan layar **"Login belum dikonfigurasi"**.
 
 Config sengaja ditaruh di `lib/firebase_config.dart`, bukan `google-services.json` + plugin

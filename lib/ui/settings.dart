@@ -133,7 +133,7 @@ class SettingsScreen extends StatelessWidget {
     final user = auth.user;
     final rawName = user?.displayName?.trim() ?? '';
     final email = user?.email?.trim() ?? '';
-    final name = rawName.isNotEmpty ? rawName : 'Akun Cash+';
+    final name = rawName.isNotEmpty ? rawName : 'Akun Tilik';
     final initialSource = rawName.isNotEmpty ? rawName : email;
     final initial = initialSource.isEmpty
         ? '?'
@@ -301,7 +301,7 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 enabled
-                    ? 'Cash+ memantau hanya sumber yang diizinkan. Draf baru muncul otomatis.'
+                    ? 'Tilik memantau hanya sumber yang diizinkan. Draf baru muncul otomatis.'
                     : 'Tanpa akses ini, transaksi myBCA tidak bisa dideteksi otomatis. '
                           'Kamu masih bisa mencatat manual.',
                 style: const TextStyle(
@@ -372,7 +372,7 @@ class SettingsScreen extends StatelessWidget {
             children: [
               ReceiptLine(
                 label: 'Kebijakan privasi',
-                sub: 'Cara Cash+ memproses, menyimpan, dan menyinkronkan data',
+                sub: 'Cara Tilik memproses, menyimpan, dan menyinkronkan data',
                 amount: '›',
                 negative: false,
                 onTap: () => Navigator.of(context).push(
@@ -394,7 +394,7 @@ class SettingsScreen extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
           child: Text(
-            'Cash+ 1.0 · Pemantauan cash flow pribadi dari notifikasi myBCA dengan akun dan '
+            'Tilik 1.0 · Pemantauan cash flow pribadi dari notifikasi myBCA dengan akun dan '
             'sinkronisasi cloud. Aplikasi ini tidak terhubung ke rekening BCA dan tidak meminta '
             'kredensial bank.',
             style: TextStyle(fontSize: 12, height: 1.45, color: muted(context)),
@@ -555,7 +555,7 @@ class PrivacyScreen extends StatelessWidget {
         _PolicySection(
           title: 'Data yang diproses',
           body:
-              'Cash+ membaca notifikasi dari package myBCA (com.bca.mybca.omni.android) '
+              'Tilik membaca notifikasi dari package myBCA (com.bca.mybca.omni.android) '
               'dan, secara terbatas, preview email BCA dari Gmail atau Outlook. '
               'Dari notifikasi tersebut hanya diambil nominal, tipe, kategori, dan waktu.',
         ),
@@ -563,14 +563,14 @@ class PrivacyScreen extends StatelessWidget {
           title: 'Yang tidak pernah disimpan',
           body:
               'Isi dan judul notifikasi mentah langsung dibuang setelah parsing. '
-              'Cash+ tidak meminta atau menyimpan password, PIN, OTP, CVV, nomor kartu, '
+              'Tilik tidak meminta atau menyimpan password, PIN, OTP, CVV, nomor kartu, '
               'maupun user ID perbankan. Tidak ada koneksi ke rekening BCA.',
         ),
         _PolicySection(
           title: 'Akun & autentikasi',
           body:
               'Login wajib memakai Firebase Authentication (email/password atau Google). '
-              'Cash+ hanya menerima identitas dasar dari Firebase: ID akun, email, dan nama '
+              'Tilik hanya menerima identitas dasar dari Firebase: ID akun, email, dan nama '
               'tampilan. Password dikelola sepenuhnya oleh Firebase/Google dan tidak pernah '
               'dilihat atau disimpan oleh aplikasi. Koneksi internet dipakai untuk login '
               'dan sinkronisasi.',
@@ -594,7 +594,7 @@ class PrivacyScreen extends StatelessWidget {
         _PolicySection(
           title: 'Mencabut akses',
           body:
-              'Buka Pengaturan Android → Notifikasi → Akses notifikasi, lalu matikan Cash+. '
+              'Buka Pengaturan Android → Notifikasi → Akses notifikasi, lalu matikan Tilik. '
               'Akses juga bisa dibuka dari halaman Pengaturan aplikasi.',
         ),
         _PolicySection(

@@ -13,7 +13,7 @@ import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
 
-/** Cash+ own notification for bills reaching an H-14 / H-7 / H-3 / H-0 day. */
+/** Tilik own notification for bills reaching an H-14 / H-7 / H-3 / H-0 day. */
 object BillNotifier {
 
     const val CHANNEL_ID = "cashplus_bills"
@@ -41,10 +41,10 @@ object BillNotifier {
                 1 -> "jatuh tempo besok"
                 else -> "jatuh tempo $days hari lagi"
             }}"
-            text = "Nominal ${rupiah(b.amount)}. Buka Cash+ untuk menandai lunas."
+            text = "Nominal ${rupiah(b.amount)}. Buka Tilik untuk menandai lunas."
         } else {
             title = "${bills.size} tagihan perlu dibayar"
-            text = "Total ${rupiah(bills.sumOf { it.amount })}. Buka Cash+ untuk melihat rincian."
+            text = "Total ${rupiah(bills.sumOf { it.amount })}. Buka Tilik untuk melihat rincian."
         }
 
         val pendingIntent = PendingIntent.getActivity(

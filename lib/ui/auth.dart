@@ -31,7 +31,7 @@ class AuthSetupScreen extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         Text(
-          'Cash+ wajib login dan menyinkronkan data ke akun. Supaya bisa dipakai, '
+          'Tilik wajib login dan menyinkronkan data ke akun. Supaya bisa dipakai, '
           'project Firebase perlu dihubungkan dulu.',
           style: TextStyle(fontSize: 14.5, height: 1.5, color: muted(context)),
         ),
@@ -200,7 +200,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   color: kHighlight,
                   padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
                   child: Text(
-                    _register ? 'Buat akun\nCash+.' : 'Masuk ke\nCash+.',
+                    _register ? 'Buat akun\nTilik.' : 'Masuk ke\nTilik.',
                     style: const TextStyle(
                       fontSize: 34,
                       height: 1.08,
@@ -259,7 +259,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Kredensial login dikelola Firebase Authentication. Cash+ tidak pernah '
+                        'Kredensial login dikelola Firebase Authentication. Tilik tidak pernah '
                         'meminta PIN, OTP, atau kredensial myBCA.',
                         style: TextStyle(
                           fontSize: 11.5,
@@ -302,7 +302,7 @@ class _BrandMark extends StatelessWidget {
       ),
       const SizedBox(width: 14),
       Text(
-        'Cash+',
+        'Tilik',
         style: TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.w800,

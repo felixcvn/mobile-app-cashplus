@@ -1,4 +1,4 @@
-# Cash+ — Design System
+# Tilik — Design System
 
 <!-- impeccable:design-schema 1 -->
 
@@ -6,7 +6,7 @@
 
 Neo-brutalism for a money tracker. Cream ground, solid colour blocks with thick black outlines and hard offset shadows. Every important number is printed on colour so totals, drafts, and due bills read from across the room. Rejected anti-references: flat white "receipt" pages where everything had equal weight, and dark glass cards that hid the numbers.
 
-Mode: **Operate**. The user opens Cash+ several times a day for a few seconds: check the month total, confirm a draft, mark a bill paid. Structure, navigation, and interaction follow Material 3; the world supplies only type, palette, density, and one signature move.
+Mode: **Operate**. The user opens Tilik several times a day for a few seconds: check the month total, confirm a draft, mark a bill paid. Structure, navigation, and interaction follow Material 3; the world supplies only type, palette, density, and one signature move.
 
 ## Tokens (`lib/ui/common.dart`)
 

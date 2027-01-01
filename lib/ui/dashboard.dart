@@ -133,7 +133,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           ReceiptHead(
-            title: 'Cash+',
+            title: 'Tilik',
             sub: '${formatDayName(now)}, ${formatDate(now)}',
           ),
           const SizedBox(height: 16),

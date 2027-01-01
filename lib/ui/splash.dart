@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'common.dart';
 
-/// Animated splash: logo (app_icon.png) scales/fades in, then the wordmark
+/// Animated splash: logo (icon.png) scales/fades in, then the wordmark
 /// rises. One-shot controller so the tree settles.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -66,12 +66,12 @@ class _SplashScreenState extends State<SplashScreen>
                 padding: const EdgeInsets.all(2),
                 decoration: blockDecoration(kHighlight, context),
                 child: Image.asset(
-                  'assets/icon/app_icon.png',
+                  'assets/icon/icon.png',
                   width: 120,
                   height: 120,
                   fit: BoxFit.cover,
                   filterQuality: FilterQuality.high,
-                  semanticLabel: 'Logo Cash+',
+                  semanticLabel: 'Logo Tilik',
                 ),
               ),
             ),
@@ -92,7 +92,7 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
                 decoration: blockDecoration(kInk, context),
                 child: const Text(
-                  'Cash+',
+                  'Tilik',
                   style: TextStyle(
                     fontSize: 34,
                     fontWeight: FontWeight.w800,

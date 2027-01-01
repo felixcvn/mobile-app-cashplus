@@ -11,7 +11,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
-/** Cash+ own notification asking the user to review a freshly captured draft. */
+/** Tilik own notification asking the user to review a freshly captured draft. */
 object ReviewNotifier {
     private const val CHANNEL_ID = "cashplus_review"
     private const val NOTIFICATION_ID = 1001
@@ -34,7 +34,7 @@ object ReviewNotifier {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Transaksi baru terdeteksi")
-            .setContentText("Tinjau draf di Cash+ sebelum dicatat.")
+            .setContentText("Tinjau draf di Tilik sebelum dicatat.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)

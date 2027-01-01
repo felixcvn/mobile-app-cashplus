@@ -14,7 +14,7 @@ Secondary: small-business owners who separate personal and business spending in 
 
 ## Product Purpose
 
-Cash+ (RapiCash) turns myBCA transaction notifications into draft transactions the user reviews before they are recorded, so spending is tracked without typing each transaction. It also tracks installment and pay-later bills (GoPayLater, ShopeePinjam, YUP, TikTok PayLater, credit cards) with their due dates.
+Tilik (internal project name RapiCash) turns myBCA transaction notifications into draft transactions the user reviews before they are recorded, so spending is tracked without typing each transaction. It also tracks installment and pay-later bills (GoPayLater, ShopeePinjam, YUP, TikTok PayLater, credit cards) with their due dates.
 
 Success means: drafts appear in the review list within 10 seconds of a notification, at least 70% of detected transactions get confirmed, and zero raw notifications are ever stored.
 
@@ -40,7 +40,7 @@ Android only (Flutter UI plus a native Kotlin notification listener). Used sever
 
 ## Brand Commitments
 
-- Name stays `Cash+` (internal project name RapiCash). The user has approved redrawing the `C+` logo (current asset: `assets/icon/app_icon.png`).
+- Name is `Tilik` (renamed from `Cash+` on 1 Jan 2027; internal project name RapiCash). Logo: eye with `Rp` (asset: `assets/icon/icon.png`, adaptive foreground `assets/icon/foreground.png`).
 - Voice: plain Indonesian, concrete, never hype. It always makes clear that the app reads notifications, not bank accounts.
 - Visual world: neo-brutalism, chosen by the user on 1 Jan 2027 — solid color blocks, thick black outlines, hard offset shadows, bold display numerals. It must make important amounts and actions stand out at a glance (the user rejected two earlier looks as flat and hard to scan).
 - The green success snackbar (`#2FBF71`) stays at the top of the screen.

@@ -430,11 +430,11 @@ void main() {
 
   testWidgets('splash shows logo and wordmark then settles', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
-    expect(find.text('Cash+'), findsOneWidget);
+    expect(find.text('Tilik'), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Cash+'), findsOneWidget);
+    expect(find.text('Tilik'), findsOneWidget);
   });
 
   testWidgets('Google button signs in through the auth service', (

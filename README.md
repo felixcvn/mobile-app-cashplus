@@ -1,4 +1,4 @@
-# Cash+ (RapiCash) MVP
+# Tilik (RapiCash) MVP
 
 Pemantauan cash flow pribadi dari notifikasi myBCA. Android-only (Flutter + native Kotlin).
 
