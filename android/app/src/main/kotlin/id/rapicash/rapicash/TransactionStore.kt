@@ -163,7 +163,10 @@ object TransactionStore {
         if (current == uid) return false
         val switched = current != null
         val editor = p.edit()
-        if (switched) editor.remove(KEY_TX).remove(KEY_TOMBSTONES).remove(KEY_BILLS)
+        if (switched) {
+            editor.remove(KEY_TX).remove(KEY_TOMBSTONES).remove(KEY_BILLS)
+            BillReminders.cancel(context)
+        }
         editor.putString(KEY_OWNER, uid).apply()
         return switched
     }
@@ -173,6 +176,7 @@ object TransactionStore {
 
     fun saveBills(context: Context, json: String) {
         prefs(context).edit().putString(KEY_BILLS, json).apply()
+        BillReminders.schedule(context)
     }
 
     @Synchronized
@@ -190,6 +194,7 @@ object TransactionStore {
     @Synchronized
     fun clearUserData(context: Context) {
         prefs(context).edit().remove(KEY_TX).remove(KEY_TOMBSTONES).remove(KEY_BILLS).apply()
+        BillReminders.cancel(context)
     }
 
     /** Settings → wipe everything: ledger, drafts, owner, flags. */
